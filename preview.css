@@ -261,18 +261,22 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
 @media(max-width:360px){.field{grid-template-columns:minmax(0,1fr);gap:2px;padding-block:8px}.field input,.field select,.field textarea{padding-inline:4px}}
 .nav-context{font-size:14px;color:var(--muted)}
 .app-nav{
+  --dock-pad:5px;
+  --dock-gap:4px;
   position:fixed;
   z-index:2;
   inset-inline:0;
   bottom:max(14px,calc(env(safe-area-inset-bottom) + 4px));
   width:min(352px,calc(100% - 32px));
   margin-inline:auto;
-  padding:4px;
+  padding:var(--dock-pad);
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:4px;
+  gap:var(--dock-gap);
   border-radius:999px;
-  touch-action:manipulation;
+  touch-action:pan-y pinch-zoom;
+  -webkit-user-select:none;
+  user-select:none;
   isolation:isolate;
 }
 .app-nav::before{
@@ -285,6 +289,23 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
   background:var(--surface);
   box-shadow:inset 0 1px 0 var(--dock-sheen),0 5px 16px var(--glass-shadow);
   pointer-events:none;
+}
+.app-nav[data-dock-ready]::after{
+  content:"";
+  position:absolute;
+  inset-block:var(--dock-pad);
+  left:0;
+  width:calc((100% - 2 * var(--dock-pad) - 3 * var(--dock-gap)) / 4);
+  transform:translate3d(var(--dock-thumb-x,0px),0,0);
+  border-radius:999px;
+  background:var(--dock-selection);
+  pointer-events:none;
+}
+.app-nav[data-dock-ready] button[aria-current]{background:transparent}
+.app-nav[data-dock-dragging] button:active{scale:none}
+@media(pointer:fine){
+  .app-nav[data-dock-ready] button[aria-current]{cursor:grab}
+  .app-nav[data-dock-dragging],.app-nav[data-dock-dragging] button{cursor:grabbing}
 }
 .app-nav button{
   position:relative;
@@ -316,7 +337,7 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
 .app-nav button[aria-current]{background:var(--dock-selection);color:var(--dock-current);font-weight:700}
 .app-nav button[aria-current] svg{stroke-width:2.15}
 .app-nav button:focus-visible{outline-offset:-2px}
-@media(min-width:380px){
+@media(min-width:691px){
   .app-nav button{grid-template-columns:auto minmax(0,auto);align-items:center;gap:4px}
   .app-nav svg{width:20px;height:20px}
 }
@@ -334,7 +355,7 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
   .deduct-button:not(:disabled):hover{background:var(--cover)}
   .record:not(:disabled):hover{background:transparent;text-decoration:underline;text-underline-offset:.18em}
   .app-nav button:not(:disabled):hover{background:transparent;color:var(--ink)}
-  .app-nav button[aria-current]:not(:disabled):hover{background:var(--dock-selection);color:var(--dock-current)}
+  .app-nav button[aria-current]:not(:disabled):hover{color:var(--dock-current)}
   input:hover,select:hover,textarea:hover{background:var(--bg)}
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -355,6 +376,7 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
 @media(forced-colors:active){
   :focus-visible{outline-color:Highlight}
   .app-nav button[aria-current]{border:2px solid Highlight}
+  .app-nav[data-dock-ready]::after{display:none}
   .app-nav::before,.bean-card{border:1px solid CanvasText}
 }
 .page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px 0 20px}
@@ -1122,7 +1144,7 @@ footer{
   .brew-stats{gap:10px}
   .brew-stat{border-radius:16px;padding:12px 14px}
   .app-nav{bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));width:min(360px,calc(100% - 24px))}
-  .app-nav button{min-height:50px}
+  .app-nav button{min-height:52px}
   dialog{width:min(430px,calc(100% - 20px));padding:20px}
 }
 @media(max-width:420px){
@@ -1133,7 +1155,16 @@ footer{
   .bean-metrics>span:first-child{text-align:center;justify-content:center}
   .bean-metrics>span:last-child{text-align:center;justify-content:center}
 }
-.app-nav::before{border-color:transparent}
+.app-nav::before{border-color:var(--dock-edge)}
+@media(prefers-contrast:more){
+  .app-nav::before,html[data-liquid-glass="webgl"] .app-nav::before{
+    background:var(--surface);
+    border-color:var(--muted);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  html[data-liquid-glass="webgl"] .app-nav>.qisao-optical-surface{display:none}
+}
 html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
 @media(forced-colors:active){
   :is(.primary,.secondary,.deduct-button),#theme-toggle,.bean-action-buttons button{border-color:ButtonText}
@@ -1167,11 +1198,11 @@ html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
   --glass-center:#f8f9fbd0;
   --glass-base:#eef1f5b8;
   --glass-shadow:#26324014;
-  --dock-current:#007aff;
+  --dock-current:#005bbb;
   --dock-tint:#ffffffde;
   --dock-sheen:#ffffffb0;
   --dock-edge:#2632401c;
-  --dock-ink:#6e6e73;
+  --dock-ink:#525b68;
   --dock-selection:#e8f1ff;
   --ledger-surface:#eef1f5;
   --tile-foot:#f1f4f7;

@@ -2,6 +2,7 @@ import {recordStock, flavorState, unitCost, undoStock, readBackup} from './core/
 import {createWorkspace} from './workspace.mjs?v=15';
 import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
+import {attachDockMotion} from './core/dock-motion.mjs';
 import {normalizeComponents} from './core/recognition.mjs';
 import {installLiquidGlass} from './core/liquid-glass.mjs?v=3';
 
@@ -139,6 +140,8 @@ function updatePrice() {
   $('unitPrice').value = mass > 0 && Number.isFinite(price) ? (price / mass).toFixed(2) : '—';
 }
 
+const syncDockMotion = attachDockMotion($('app-nav'));
+
 function setDockPage(page) {
   const dock = $('app-nav');
   for (const button of dock.querySelectorAll('button')) {
@@ -146,6 +149,7 @@ function setDockPage(page) {
     else button.removeAttribute('aria-current');
   }
   dock.hidden = !page;
+  syncDockMotion();
 }
 
 function showLibrary(visible, focus = true) {

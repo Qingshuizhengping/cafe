@@ -1,35 +1,27 @@
-/* Keep the same corner curve on controls, glass and panels. True circles
-   keep their circular shape, and flat list rows keep their square edges. */
-.app-nav{--corner-radius:28px}
-:is(.app-nav button, .bean-card, .deduct-button, .library-heading .primary, .action-row button){--corner-radius:22px}
-:is(dialog, .timer-panel, .brew-scale-panel, .capture){--corner-radius:20px}
-:is(.library-count, .backup-picker, .optional-fields, .optional-fields summary, .pwa-banner, fieldset){--corner-radius:18px}
-:is(.bean-cover, .bean-cover img, .detail-images img, .detail-numbers, .brew-chart, .bean-action-buttons button), #camera-preview{--corner-radius:16px}
-:is(.bean-metrics, .brew-stat, .review-panel, .primary, .secondary, .pwa-install, .report-text, .apk-link, .bridge .callout){--corner-radius:14px}
-:is(.pwa-guide,.pwa-guide-panel){--corner-radius:22px;--corner-bottom-radius:0px}
+/* Generous continuous corners for surfaces, circular ends for capsules. */
+.bean-card{--corner-radius:32px}
+:is(dialog, .timer-panel, .brew-scale-panel, .capture){--corner-radius:28px}
+:is(.library-count, .backup-picker, .optional-fields, .optional-fields summary, .pwa-banner, fieldset){--corner-radius:24px}
+:is(.bean-cover, .bean-cover img, .detail-images img, .detail-numbers, .brew-chart, .bean-action-buttons button), #camera-preview{--corner-radius:20px}
+:is(.brew-stat, .review-panel, .primary, .secondary, .pwa-install, .report-text, .apk-link, .bridge .callout){--corner-radius:18px}
+:is(.pwa-guide,.pwa-guide-panel){--corner-radius:28px;--corner-bottom-radius:0px}
 .optional-fields[open] summary{--corner-bottom-radius:0px}
-.pwa-banner-icon{--corner-radius:10px}
-.pwa-step-visual{--corner-radius:26px}
-.brew-chart .chip{--corner-radius:16px}
+.pwa-banner-icon{--corner-radius:12px}
 progress{--corner-radius:4px}
 
-@media(max-width:690px){
-  .library-heading .primary,.bean-cover,.bean-cover img {--corner-radius:14px}
-  .brew-stat{--corner-radius:16px}
-}
-
 :where(
-  button:not(.record,.text-action,.ranking-row,.bean-more,.pwa-dismiss,.pwa-guide-close),
+  button:not(.record,.text-action,.ranking-row,.bean-more,.pwa-dismiss,.pwa-guide-close,.deduct-button,.app-nav button,.brew-chart .chip),
   input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]), select, textarea,
   dialog, fieldset, progress, .skip-link:focus, .capture, .bean-card, .bean-cover, .bean-cover img,
-  .bean-metrics, .optional-fields, .optional-fields summary, .ocr-conflict, .library-count,
-  .review-panel, .app-nav, .detail-images img, .detail-numbers, .timer-panel, .backup-picker,
-  #camera-preview, .import-cover, .brew-scale-panel, .brew-chart, .brew-chart .chip,
-  .brew-stat, .pwa-banner, .pwa-banner-icon, .pwa-guide-panel, .pwa-step-visual,
+  .optional-fields, .optional-fields summary, .ocr-conflict, .library-count,
+  .review-panel, .detail-images img, .detail-numbers, .timer-panel, .backup-picker,
+  #camera-preview, .import-cover, .brew-scale-panel, .brew-chart,
+  .brew-stat, .pwa-banner, .pwa-banner-icon, .pwa-guide-panel,
   .report-text, .apk-link, .bridge .callout
-), .app-nav::before{
-  --corner-radius:12px;
+){
+  --corner-radius:16px;
   --corner-bottom-radius:var(--corner-radius);
+  border-radius:var(--corner-radius) var(--corner-radius) var(--corner-bottom-radius) var(--corner-bottom-radius) !important;
   corner-shape:squircle;
 
   /* WebKit's shape() fallback uses two symmetric cubics per corner.
@@ -65,4 +57,8 @@ progress{--corner-radius:4px}
   }
 }
 
-.app-nav::before{--corner-radius:inherit}
+:is(.app-nav, .app-nav button, .bean-metrics, .deduct-button, .pwa-step-visual, .brew-chart .chip),
+.app-nav::before, .app-nav::after{
+  border-radius:999px;
+  corner-shape:round;
+}
