@@ -28,7 +28,7 @@
 
 ## 部署
 
-发布前运行 `npm run prepare:release`。将 `index.html`、`bridge.html`、`preview.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`install.css`、`install-prompt.mjs`、`manifest.webmanifest`、`sw.js`、`precache.js`、`assets/`、`apk/`、`core/`（页面模块）和 `vendor/ocr/` 放到静态站点。站点需使用 HTTPS，并为 `.mjs` 和 `.webmanifest` 提供正确的 MIME 类型。可在数据页下载离线资源。Android 下载提供当前云版 APK。
+发布前运行 `npm run prepare:release`。将 `index.html`、`bridge.html`、`preview.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`install.css`、`corners.css`、`install-prompt.mjs`、`manifest.webmanifest`、`sw.js`、`precache.js`、`assets/`、`apk/`、`core/`（页面模块）和 `vendor/ocr/` 放到静态站点。站点需使用 HTTPS，并为 `.mjs` 和 `.webmanifest` 提供正确的 MIME 类型。可在数据页下载离线资源。Android 下载提供当前云版 APK。
 
 ## 账号服务
 

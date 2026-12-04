@@ -187,31 +187,6 @@ footer button{flex-shrink:0}
 .bean-action-buttons button:first-child:focus-visible{outline-color:var(--action-ink)}
 .bean-action-buttons .danger-button:focus-visible{outline-color:var(--danger-ink)}
 .bean-row:not(.is-open,.is-dragging){filter:drop-shadow(0 1px 2px var(--glass-shadow)) drop-shadow(0 4px 8px var(--glass-shadow))}
-@supports (corner-shape:squircle){
-  .bean-card,.bean-cover,.bean-action-buttons button{corner-shape:squircle}
-}
-@supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
-  .bean-card{
-    border-radius:0;
-    /* Two tangent-matched cubic segments per corner, with flat joins at the edges. */
-    clip-path:shape(
-      from 28px 0,
-      line to calc(100% - 28px) 0,
-      curve to calc(100% - 6px) 6px with calc(100% - 16px) 0 / calc(100% - 12px) 0,
-      curve to 100% 28px with 100% 12px / 100% 16px,
-      line to 100% calc(100% - 28px),
-      curve to calc(100% - 6px) calc(100% - 6px) with 100% calc(100% - 16px) / 100% calc(100% - 12px),
-      curve to calc(100% - 28px) 100% with calc(100% - 12px) 100% / calc(100% - 16px) 100%,
-      line to 28px 100%,
-      curve to 6px calc(100% - 6px) with 16px 100% / 12px 100%,
-      curve to 0 calc(100% - 28px) with 0 calc(100% - 12px) / 0 calc(100% - 16px),
-      line to 0 28px,
-      curve to 6px 6px with 0 16px / 0 12px,
-      curve to 28px 0 with 12px 0 / 16px 0,
-      close
-    );
-  }
-}
 .bean-cover{grid-area:cover;display:grid;place-items:center;align-self:start;margin-block-start:4px;aspect-ratio:1;overflow:hidden;border-radius:16px;background:var(--cover);font-size:26px;font-weight:700}
 .bean-cover img{width:100%;height:100%;object-fit:contain;border-radius:inherit;outline:1px solid var(--photo-edge);outline-offset:-1px}
 .bean-identity{grid-area:name;min-width:0}
@@ -608,29 +583,6 @@ dialog .dialog-actions{position:sticky;bottom:-22px;background:var(--surface);pa
 .deduct-button{display:grid;place-items:center;padding-block:0;line-height:1}
 .deduct-label{display:block;line-height:1}
 .bean-metric-value,.deduct-label{transform:translateY(var(--ink-shift,0px))}
-@supports(corner-shape:squircle){
-  .bean-metrics,.deduct-button{corner-shape:squircle}
-}
-@supports(clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
-  .bean-metrics{--smooth-radius:12px}
-  .deduct-button{--smooth-radius:22px}
-  .bean-metrics,.deduct-button{
-    border-radius:0;
-    clip-path:shape(from var(--smooth-radius) 0,
-      line to calc(100% - var(--smooth-radius)) 0,
-      curve to calc(100% - var(--smooth-radius) * .214286) calc(var(--smooth-radius) * .214286) with calc(100% - var(--smooth-radius) * .571429) 0 / calc(100% - var(--smooth-radius) * .428571) 0,
-      curve to 100% var(--smooth-radius) with 100% calc(var(--smooth-radius) * .428571) / 100% calc(var(--smooth-radius) * .571429),
-      line to 100% calc(100% - var(--smooth-radius)),
-      curve to calc(100% - var(--smooth-radius) * .214286) calc(100% - var(--smooth-radius) * .214286) with 100% calc(100% - var(--smooth-radius) * .571429) / 100% calc(100% - var(--smooth-radius) * .428571),
-      curve to calc(100% - var(--smooth-radius)) 100% with calc(100% - var(--smooth-radius) * .428571) 100% / calc(100% - var(--smooth-radius) * .571429) 100%,
-      line to var(--smooth-radius) 100%,
-      curve to calc(var(--smooth-radius) * .214286) calc(100% - var(--smooth-radius) * .214286) with calc(var(--smooth-radius) * .571429) 100% / calc(var(--smooth-radius) * .428571) 100%,
-      curve to 0 calc(100% - var(--smooth-radius)) with 0 calc(100% - var(--smooth-radius) * .428571) / 0 calc(100% - var(--smooth-radius) * .571429),
-      line to 0 var(--smooth-radius),
-      curve to calc(var(--smooth-radius) * .214286) calc(var(--smooth-radius) * .214286) with 0 calc(var(--smooth-radius) * .571429) / 0 calc(var(--smooth-radius) * .428571),
-      curve to var(--smooth-radius) 0 with calc(var(--smooth-radius) * .428571) 0 / calc(var(--smooth-radius) * .571429) 0,close);
-  }
-}
 
 /* Explicit theme choice takes precedence over system appearance. */
 :root[data-theme="dark"]{
@@ -687,7 +639,7 @@ dialog .dialog-actions{position:sticky;bottom:-22px;background:var(--surface);pa
   --material-button:linear-gradient(180deg,var(--material-button-top),var(--material-button-bottom));
   --material-primary:linear-gradient(180deg,var(--material-primary-top),var(--material-primary-bottom));
   --material-control:linear-gradient(180deg,var(--material-control-top),var(--material-control-bottom));
-  --material-button-shadow:0 1px 2px var(--material-shade),0 4px 10px -6px var(--material-shadow),inset 0 1px 0 var(--material-light);
+  --material-button-shadow:0 1px 2px var(--material-shade),0 4px 10px -6px var(--material-shadow);
   --material-pressed-shadow:inset 0 1px 3px var(--material-shade),inset 0 -1px 0 var(--material-light);
 }
 @media(prefers-color-scheme:dark){
@@ -728,20 +680,13 @@ dialog .dialog-actions{position:sticky;bottom:-22px;background:var(--surface);pa
 }
 .bean-card{background:var(--material-card);box-shadow:inset 0 1px 0 var(--material-light),inset 0 -1px 0 var(--material-shade),inset 0 0 0 1px var(--material-hair)}
 .bean-row:not(.is-open,.is-dragging){filter:drop-shadow(0 2px 3px var(--material-shade)) drop-shadow(0 10px 14px var(--material-shadow))}
-.bean-metrics{--smooth-radius:14px;border-radius:999px;background:var(--tile-foot);box-shadow:inset 0 1px 2px var(--material-shade),inset 0 -1px 0 var(--material-light)}
+.bean-metrics{border-radius:14px;background:var(--tile-foot);box-shadow:inset 0 1px 2px var(--material-shade),inset 0 -1px 0 var(--material-light)}
 :is(.primary,.secondary,.deduct-button),#theme-toggle,.bean-action-buttons button{box-shadow:var(--material-button-shadow)}
 .secondary,#theme-toggle,.bean-action-buttons button:not(.danger-button){border:1px solid var(--material-button-edge);background:var(--material-button);color:var(--ink)}
 .primary,.deduct-button,.bean-action-buttons .bean-undo{border:1px solid var(--material-primary-edge);background:var(--material-primary);color:var(--material-primary-ink)}
-.deduct-button{--smooth-radius:22px;min-width:64px;padding-inline:16px;border-radius:999px}
+.deduct-button{min-width:64px;padding-inline:16px;border-radius:22px}
 :is(.primary,.secondary,.deduct-button):disabled{background:var(--selection);color:var(--muted);border-color:var(--rule);box-shadow:none}
 .library-tools :is(input,select),.library-filters select{background:var(--material-control);box-shadow:var(--material-pressed-shadow);border-color:var(--control-edge)}
-@supports(corner-shape:squircle){
-  .primary,.secondary,#theme-toggle,.bean-metrics,.deduct-button{corner-shape:squircle}
-  .bean-metrics,.deduct-button{corner-shape:superellipse(1.25)}
-}
-@supports(clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
-  .bean-metrics,.deduct-button{border-radius:0}
-}
 @media(hover:hover){
   :is(.primary,.deduct-button):not(:disabled):hover,.bean-action-buttons .bean-undo:not(:disabled):hover{background:var(--material-primary);box-shadow:var(--material-button-shadow),inset 0 0 0 1px var(--material-primary-edge)}
   .secondary:not(:disabled):hover,#theme-toggle:hover,.bean-action-buttons button:not(.danger-button,.bean-undo):not(:disabled):hover{background:var(--material-button);box-shadow:var(--material-button-shadow),inset 0 0 0 1px var(--material-button-edge)}
@@ -774,11 +719,11 @@ dialog .dialog-actions{position:sticky;bottom:-22px;background:var(--surface);pa
 .qisao-optical-canvas{position:fixed;inset:0;width:0;height:0;opacity:0;pointer-events:none}
 .qisao-optical-backdrop{display:none!important}
 .qisao-optical-surface{display:none}
-html[data-liquid-glass="webgl"] .qisao-optical-surface{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;z-index:-1;pointer-events:none}
+html[data-liquid-glass="webgl"] .qisao-optical-surface{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;corner-shape:inherit;z-index:-1;pointer-events:none}
 html[data-liquid-glass="webgl"] .qg-surface{isolation:isolate;background:var(--glass-control-wash);box-shadow:0 1px 3px var(--material-shade),inset 0 1px 0 var(--glass-focus-rim)}
 html[data-liquid-glass="webgl"] .qg-positioned{position:relative}
 html[data-liquid-glass="webgl"] .app-nav::before{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-liquid-glass="webgl"] :is(.primary,.secondary,.deduct-button):not(:disabled):hover{background:var(--glass-control-wash)}
+html[data-liquid-glass="webgl"] :is(.primary,.secondary):not(:disabled):hover{background:var(--glass-control-wash)}
 html[data-liquid-glass="webgl"] .qg-surface:disabled{background:var(--selection);box-shadow:none}
 html[data-liquid-glass="fallback"] .qisao-optical-surface{display:none}
 
@@ -870,7 +815,7 @@ html[data-liquid-glass="webgl"] .qg-surface{box-shadow:0 1px 2px var(--material-
   --material-button:linear-gradient(180deg,var(--material-button-top),var(--material-button-bottom));
   --material-primary:linear-gradient(180deg,var(--material-primary-top),var(--material-primary-bottom));
   --material-control:linear-gradient(180deg,var(--material-control-top),var(--material-control-bottom));
-  --material-button-shadow:0 1px 2px var(--material-shade),0 8px 18px -10px var(--material-shadow),inset 0 1px 0 var(--material-light);
+  --material-button-shadow:0 1px 2px var(--material-shade),0 8px 18px -10px var(--material-shadow);
   --glass-primary-wash:#54765a1f;
   --glass-control-wash:#ffffff14;
   --glass-focus-rim:#fffaf28f;
@@ -1111,9 +1056,6 @@ footer{
   -webkit-backdrop-filter:blur(14px);
   backdrop-filter:blur(14px);
 }
-@supports (corner-shape:squircle){
-  .primary,.secondary,.bean-card,.capture,fieldset,.optional-fields,dialog{corner-shape:squircle}
-}
 @media(hover:hover){
   .bean-row:not(.is-open,.is-dragging):hover .bean-card{transform:translateX(var(--drag-offset,0px)) translateY(-1px)}
   .bean-card{transition:transform 160ms ease-out,box-shadow 160ms ease-out}
@@ -1193,8 +1135,6 @@ footer{
 }
 .app-nav::before{border-color:transparent}
 html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
-html[data-liquid-glass="webgl"] .deduct-button{background:var(--glass-primary-wash);color:var(--ink);box-shadow:0 2px 5px var(--material-shade)}
-html[data-liquid-glass="webgl"] .deduct-button .qisao-optical-surface{opacity:.72}
 @media(forced-colors:active){
   :is(.primary,.secondary,.deduct-button),#theme-toggle,.bean-action-buttons button{border-color:ButtonText}
   .library-entry-actions #new-entry{border-color:ButtonText}
@@ -1266,7 +1206,7 @@ html[data-liquid-glass="webgl"] .deduct-button .qisao-optical-surface{opacity:.7
   --material-button:linear-gradient(180deg,var(--material-button-top),var(--material-button-bottom));
   --material-primary:linear-gradient(180deg,var(--material-primary-top),var(--material-primary-bottom));
   --material-control:linear-gradient(180deg,var(--material-control-top),var(--material-control-bottom));
-  --material-button-shadow:0 1px 2px var(--material-shade),0 10px 24px -14px var(--material-shadow),inset 0 1px 0 var(--material-light);
+  --material-button-shadow:0 1px 2px var(--material-shade),0 10px 24px -14px var(--material-shadow);
   --material-pressed-shadow:inset 0 2px 5px var(--material-shade),inset 0 -1px 0 var(--material-light);
   --glass-primary-wash:#007aff22;
   --glass-control-wash:#ffffff10;
@@ -1335,7 +1275,7 @@ html[data-liquid-glass="webgl"] .deduct-button .qisao-optical-surface{opacity:.7
     --material-primary-edge:#64b5ff66;
     --material-control-top:#111418a8;
     --material-control-bottom:#1d2025c0;
-    --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow),inset 0 1px 0 var(--material-light);
+    --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow);
     --glass-primary-wash:#0a84ff2b;
     --glass-control-wash:#ffffff05;
     --glass-focus-rim:#ffffff28;
@@ -1403,7 +1343,7 @@ html[data-liquid-glass="webgl"] .deduct-button .qisao-optical-surface{opacity:.7
   --material-primary-edge:#64b5ff66;
   --material-control-top:#111418a8;
   --material-control-bottom:#1d2025c0;
-  --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow),inset 0 1px 0 var(--material-light);
+  --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow);
   --glass-primary-wash:#0a84ff2b;
   --glass-control-wash:#ffffff05;
   --glass-focus-rim:#ffffff28;
@@ -1424,7 +1364,6 @@ body{
 }
 .capture .scan-line{stroke:var(--capture-focus);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--capture-focus) 55%,transparent))}
 .bean-cover{background:var(--accent-soft);color:var(--accent)}
-html[data-liquid-glass="webgl"] .deduct-button{background:var(--glass-primary-wash);color:var(--ink)}
 
 /* 豆库标题行：仅保留「添加咖啡豆」，整个按钮贴屏幕右边 */
 .library-heading>.library-entry-actions{width:auto;min-width:0;flex:0 0 auto;margin-left:auto;justify-content:flex-end}

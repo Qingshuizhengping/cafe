@@ -68,7 +68,7 @@ void main(){
  gl_FragColor=vec4(body,coverage);
 }`;
 
-const SELECTORS = '.app-nav,#theme-toggle,.library-entry-actions>button,.deduct-button';
+const SELECTORS = '.app-nav,#theme-toggle,.library-entry-actions>button';
 const KEY = Symbol.for('doudang.liquidGlass');
 
 export function installLiquidGlass() {
@@ -239,9 +239,12 @@ export function installLiquidGlass() {
                 const sx=canvas.width/width,sy=canvas.height/height;
                 const x=Math.max(0,Math.floor(left*sx)),y=Math.max(0,Math.floor((height-bottom)*sy));
                 gl.scissor(x,y,Math.min(canvas.width-x,Math.ceil((right-left)*sx)),Math.min(canvas.height-y,Math.ceil((bottom-top)*sy)));
-                const radius=parseFloat(style.getPropertyValue('--smooth-radius'))||parseFloat(style.borderTopLeftRadius)||20;
+                const hasSmoothClip=style.clipPath.startsWith('shape(');
+                const radius=parseFloat(hasSmoothClip?style.getPropertyValue('--corner-radius'):style.borderTopLeftRadius)||20;
                 gl.uniform4f(optics.uniforms.uRect,r.left,r.top,r.width,r.height);
-                gl.uniform1f(optics.uniforms.uCorner,Number(style.getPropertyValue('corner-shape').match(/superellipse\(([\d.]+)\)/)?.[1])||1);
+                const corner=style.getPropertyValue('corner-shape');
+                const rounded=corner==='squircle'||corner==='superellipse(2)'||hasSmoothClip;
+                gl.uniform1f(optics.uniforms.uCorner,rounded?2:1);
                 gl.uniform1f(optics.uniforms.uRadius,style.borderTopLeftRadius.endsWith('%')?Math.min(r.width,r.height)*radius/100:radius);
                 gl.drawArrays(gl.TRIANGLES,0,3);visibleLenses++;
                 drawn.push({el,r});

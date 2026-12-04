@@ -1,0 +1,68 @@
+/* Keep the same corner curve on controls, glass and panels. True circles
+   keep their circular shape, and flat list rows keep their square edges. */
+.app-nav{--corner-radius:28px}
+:is(.app-nav button, .bean-card, .deduct-button, .library-heading .primary, .action-row button){--corner-radius:22px}
+:is(dialog, .timer-panel, .brew-scale-panel, .capture){--corner-radius:20px}
+:is(.library-count, .backup-picker, .optional-fields, .optional-fields summary, .pwa-banner, fieldset){--corner-radius:18px}
+:is(.bean-cover, .bean-cover img, .detail-images img, .detail-numbers, .brew-chart, .bean-action-buttons button), #camera-preview{--corner-radius:16px}
+:is(.bean-metrics, .brew-stat, .review-panel, .primary, .secondary, .pwa-install, .report-text, .apk-link, .bridge .callout){--corner-radius:14px}
+:is(.pwa-guide,.pwa-guide-panel){--corner-radius:22px;--corner-bottom-radius:0px}
+.optional-fields[open] summary{--corner-bottom-radius:0px}
+.pwa-banner-icon{--corner-radius:10px}
+.pwa-step-visual{--corner-radius:26px}
+.brew-chart .chip{--corner-radius:16px}
+progress{--corner-radius:4px}
+
+@media(max-width:690px){
+  .library-heading .primary,.bean-cover,.bean-cover img {--corner-radius:14px}
+  .brew-stat{--corner-radius:16px}
+}
+
+:where(
+  button:not(.record,.text-action,.ranking-row,.bean-more,.pwa-dismiss,.pwa-guide-close),
+  input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]), select, textarea,
+  dialog, fieldset, progress, .skip-link:focus, .capture, .bean-card, .bean-cover, .bean-cover img,
+  .bean-metrics, .optional-fields, .optional-fields summary, .ocr-conflict, .library-count,
+  .review-panel, .app-nav, .detail-images img, .detail-numbers, .timer-panel, .backup-picker,
+  #camera-preview, .import-cover, .brew-scale-panel, .brew-chart, .brew-chart .chip,
+  .brew-stat, .pwa-banner, .pwa-banner-icon, .pwa-guide-panel, .pwa-step-visual,
+  .report-text, .apk-link, .bridge .callout
+), .app-nav::before{
+  --corner-radius:12px;
+  --corner-bottom-radius:var(--corner-radius);
+  corner-shape:squircle;
+
+  /* WebKit's shape() fallback uses two symmetric cubics per corner.
+     At each straight edge, both control points lie on the edge. */
+  @supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
+    --top-curve:min(var(--corner-radius,12px),50%);
+    --bottom-curve:min(var(--corner-bottom-radius,var(--corner-radius,12px)),50%);
+    --top-mid:calc(var(--top-curve) * .16);
+    --top-inner:calc(var(--top-curve) * .32);
+    --top-outer:calc(var(--top-curve) * .70);
+    --bottom-mid:calc(var(--bottom-curve) * .16);
+    --bottom-inner:calc(var(--bottom-curve) * .32);
+    --bottom-outer:calc(var(--bottom-curve) * .70);
+    /* Remove the circular clip so it cannot cut inside the squircle. */
+    border-radius:0 !important;
+    clip-path:shape(
+      from var(--top-curve) 0,
+      line to calc(100% - var(--top-curve)) 0,
+      curve to calc(100% - var(--top-mid)) var(--top-mid) with calc(100% - var(--top-outer)) 0 / calc(100% - var(--top-inner)) 0,
+      curve to 100% var(--top-curve) with 100% var(--top-inner) / 100% var(--top-outer),
+      line to 100% calc(100% - var(--bottom-curve)),
+      curve to calc(100% - var(--bottom-mid)) calc(100% - var(--bottom-mid)) with 100% calc(100% - var(--bottom-outer)) / 100% calc(100% - var(--bottom-inner)),
+      curve to calc(100% - var(--bottom-curve)) 100% with calc(100% - var(--bottom-inner)) 100% / calc(100% - var(--bottom-outer)) 100%,
+      line to var(--bottom-curve) 100%,
+      curve to var(--bottom-mid) calc(100% - var(--bottom-mid)) with var(--bottom-outer) 100% / var(--bottom-inner) 100%,
+      curve to 0 calc(100% - var(--bottom-curve)) with 0 calc(100% - var(--bottom-inner)) / 0 calc(100% - var(--bottom-outer)),
+      line to 0 var(--top-curve),
+      curve to var(--top-mid) var(--top-mid) with 0 var(--top-outer) / 0 var(--top-inner),
+      curve to var(--top-curve) 0 with var(--top-inner) 0 / var(--top-outer) 0,
+      close
+    );
+    outline-offset:-4px !important;
+  }
+}
+
+.app-nav::before{--corner-radius:inherit}

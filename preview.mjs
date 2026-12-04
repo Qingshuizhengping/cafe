@@ -3,7 +3,7 @@ import {createWorkspace} from './workspace.mjs?v=15';
 import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {normalizeComponents} from './core/recognition.mjs';
-import {installLiquidGlass} from './core/liquid-glass.mjs?v=2';
+import {installLiquidGlass} from './core/liquid-glass.mjs?v=3';
 
 
 const $ = id => document.getElementById(id);
