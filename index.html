@@ -50,11 +50,11 @@
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./preview.css?v=35">
+<link rel="stylesheet" href="./preview.css?v=36">
 <link rel="stylesheet" href="./install.css?v=2">
 <link rel="stylesheet" href="./corners.css?v=2">
 <script type="module" src="./install-prompt.mjs"></script>
-<script type="module" src="./preview.mjs?v=27"></script>
+<script type="module" src="./preview.mjs?v=28"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -241,6 +241,7 @@
 <div class="import-footer"><p id="import-feedback" class="feedback" role="status"></p><button id="import-save" class="primary" type="button" disabled>选择要导入的豆</button></div>
 </dialog>
 <nav id="app-nav" class="app-nav" aria-label="主要功能">
+<span class="dock-fallback-rim" aria-hidden="true"></span>
 <button id="nav-library" type="button" aria-controls="library" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 10h16m-9 0v10"/></svg><span>豆库</span></button>
 <button id="nav-brewing" type="button" aria-controls="brewing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h12v7a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4Zm12 1.5h1.75a2.75 2.75 0 0 1 0 5.5H16.5M8 3.5v2m5-2v2"/></svg><span id="brew-nav-label">冲煮</span></button>
 <button id="nav-statistics" type="button" aria-controls="statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19.5v-8m6.5 8v-15m6.5 15v-11"/></svg><span>统计</span></button>

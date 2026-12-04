@@ -18,7 +18,6 @@ uniform sampler2D uBackdrop;
 uniform vec2 uResolution, uViewport;
 uniform vec4 uRect;
 uniform float uRadius, uDark, uLens, uRefraction, uCorner;
-uniform vec2 uLight;
 float sdf(vec2 p, vec2 halfSize, float r){
  vec2 q=abs(p)-halfSize+r;
   float power=pow(2.,uCorner);
@@ -54,17 +53,18 @@ void main(){
  vec3 dispersion=vec3(readBackdrop(uv+shift*1.075).r,
                       readBackdrop(uv+shift).g,readBackdrop(uv+shift*.925).b);
  body=mix(body,dispersion,edge*.85);
- // Schlick Fresnel, specular key light and opposite rim reflection.
+ // Keep the reflection across the full top and bottom, not at the corners.
+ // The curved edge normal blends continuously from that reflection into shade.
  float fresnel=.035+.965*pow(1.-normal.z,5.);
- vec2 light=normalize(uLight);
- float spec=pow(max(0.,dot(outward,light)),10.)*pow(edge,7.);
- float opposite=pow(max(0.,dot(outward,-light)),8.)*pow(edge,10.);
- float rim=exp(-abs(d+1.1)*1.8);
+ float vertical=smoothstep(.18,.94,abs(outward.y));
+ float side=smoothstep(.20,.97,abs(outward.x));
+ float rim=exp(-abs(d+.9)*1.3);
+ float lower=smoothstep(0.,1.,outward.y);
  vec3 reflection=readBackdrop(uv-shift*1.7);
  body=mix(body,reflection,min(.34,fresnel*.5));
  body=mix(body,mix(vec3(1.),vec3(.12,.15,.17),uDark),mix(.025,.045,uDark));
- body+=vec3(1.)*spec*mix(.18,.14,uDark)+vec3(.18)*opposite*.18;
- body+=vec3(rim*mix(.022,.035,uDark));
+ body*=1.-side*(rim*mix(.30,.50,uDark)+pow(edge,4.)*.06);
+ body=mix(body,vec3(1.),rim*vertical*mix(.54,.72,uDark)*mix(1.,.89,lower));
  gl_FragColor=vec4(body,coverage);
 }`;
 
@@ -80,7 +80,6 @@ export function installLiquidGlass() {
     canvas.setAttribute('aria-hidden', 'true');
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
     if (!gl) { root.dataset.liquidGlass = 'fallback'; return null; }
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
     const forcedColors = matchMedia('(forced-colors: active)');
     const objects = [];
@@ -93,7 +92,7 @@ export function installLiquidGlass() {
         const p = gl.createProgram(); shaders.forEach(s => gl.attachShader(p, s)); gl.linkProgram(p);
         objects.push(['program', p]);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Glass program unavailable');
-        const names = ['uResolution','uViewport','uTime','uDark','uBackdrop','uRect','uRadius','uLens','uLight','uRefraction','uSource','uCorner'];
+        const names = ['uResolution','uViewport','uTime','uDark','uBackdrop','uRect','uRadius','uLens','uRefraction','uSource','uCorner'];
         return { value: p, position: gl.getAttribLocation(p, 'aPosition'), uniforms: Object.fromEntries(names.map(n => [n,gl.getUniformLocation(p,n)])) };
     }
     let scene, optics;
@@ -118,7 +117,6 @@ export function installLiquidGlass() {
     document.body.prepend(presentation,canvas);
     let width=0,height=0,raf=0,lastFrame=-Infinity,dirty=true,targets=[],paused=false,lost=false;
     let frames=0,drawMilliseconds=0,visibleLenses=0,failure="";
-    let light=[-.65,-.76];
     const disposers=[];
     const sizeObserver=new ResizeObserver(()=>invalidate());
     let observed=new Set();
@@ -209,7 +207,6 @@ export function installLiquidGlass() {
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
         use(optics);gl.uniform1i(optics.uniforms.uBackdrop,0);
         gl.uniform2f(optics.uniforms.uViewport,width,height);
-        gl.uniform2fv(optics.uniforms.uLight,light);
         gl.uniform1f(optics.uniforms.uRefraction,strength);
         gl.uniform1f(optics.uniforms.uLens,0);
         gl.drawArrays(gl.TRIANGLES,0,3);
@@ -275,7 +272,7 @@ export function installLiquidGlass() {
             lastFrame=now;
             try{paint(now/1000);}catch(error){failure=error.message;lost=true;root.dataset.liquidGlass='fallback';canvas.hidden=true;presentation.hidden=true;return;}
         }
-        // Solid backgrounds redraw only for layout, theme and light changes.
+        // Redraw on layout, theme, and accessibility changes.
     }
     function invalidate(){dirty=true;lastFrame=-Infinity;schedule();}
     const observer=new MutationObserver(records=>{
@@ -296,12 +293,7 @@ export function installLiquidGlass() {
     if(window.visualViewport){on(window.visualViewport,'resize',invalidate,{passive:true});on(window.visualViewport,'scroll',invalidate,{passive:true});}
     on(document,'load',invalidate,true);on(document,'toggle',invalidate,true);on(document,'transitionend',invalidate,true);
     on(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else invalidate();});
-    on(window,'pointermove',event=>{
-        if(reducedMotion.matches)return;
-        light=[(event.clientX/Math.max(width,1)-.5)*1.6,-.8+(event.clientY/Math.max(height,1))*.4];
-        schedule();
-    },{passive:true});
-    for(const pref of [reducedMotion,reducedTransparency,forcedColors,matchMedia('(prefers-color-scheme: dark)')])on(pref,'change',invalidate);
+    for(const pref of [reducedTransparency,forcedColors,matchMedia('(prefers-color-scheme: dark)')])on(pref,'change',invalidate);
     on(canvas,'webglcontextlost',event=>{event.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;root.dataset.liquidGlass='fallback';canvas.hidden=true;presentation.hidden=true;});
     on(canvas,'webglcontextrestored',()=>{api.destroy();installLiquidGlass();});
     function release(){

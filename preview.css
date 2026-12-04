@@ -1415,3 +1415,27 @@ body{
 .bean-title-line .record{flex:1 1 8em}
 .bean-title-line .bean-origin{display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;gap:0 .3em;max-width:100%;margin-inline-start:auto;overflow-wrap:normal;word-break:keep-all}
 .bean-origin-term{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Match the fixed glass lighting in browsers without WebGL. */
+.dock-fallback-rim{display:none}
+@media (forced-colors:none) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference){
+  @supports (mask-composite:exclude){
+    html:not([data-liquid-glass="webgl"]) :is(#theme-toggle,#new-entry){position:relative}
+    html:not([data-liquid-glass="webgl"]) :is(#theme-toggle,#new-entry):not(:disabled)::after,
+    html:not([data-liquid-glass="webgl"]) .dock-fallback-rim{
+      content:"";
+      display:block;
+      position:absolute;
+      z-index:1;
+      inset:0;
+      box-sizing:border-box;
+      border-radius:inherit;
+      corner-shape:inherit;
+      padding:1px;
+      pointer-events:none;
+      background:linear-gradient(180deg,#fffc 0%,#ffffff60 13%,#0005 38%,#0005 62%,#ffffff54 87%,#fffb 100%);
+      mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+      mask-composite:exclude;
+    }
+  }
+}
