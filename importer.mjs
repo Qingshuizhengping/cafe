@@ -1,3 +1,5 @@
+import {scanLabel} from './core/scan.mjs?v=6';
+import {offlineOcrReady, onOfflineOcrReady} from './core/offline-ocr.mjs';
 import {parseRecognition, normalizeComponents} from './core/recognition.mjs';
 import {prepareRecognitionImage, requestRecognition} from './core/images.mjs';
 
@@ -237,15 +239,49 @@ export function createCamera({nativeInput, onNative}) {
 }
 
 let preparationQueue = Promise.resolve();
-export async function recognizeFile(file, signal) {
+let ocrQueue = Promise.resolve();
+export async function recognizeFile(file, signal, onProgress = () => {}) {
   // Decode full-resolution images one at a time; the five model requests can overlap.
   const preparation = preparationQueue.then(() => prepareRecognitionImage(file, signal));
   preparationQueue = preparation.catch(() => {});
   const prepared = await preparation;
   signal?.throwIfAborted();
-  const response = await requestRecognition(prepared.image, signal);
-  const beans = Array.isArray(response.beans) ? response.beans : parseRecognition(response.fields ?? {});
-  return {...prepared, beans, raw: response.raw ?? ''};
+  let raw = '';
+  try {
+    if (navigator.onLine) {
+      const response = await requestRecognition(prepared.image, signal);
+      const beans = Array.isArray(response.beans) ? response.beans : parseRecognition(response.fields ?? {});
+      raw = response.raw ?? '';
+      if (beans.some(bean => Object.keys(bean.fields ?? {}).length)) {
+        return {...prepared, beans, raw, source: 'cloud'};
+      }
+    }
+  } catch (error) {
+    signal?.throwIfAborted();
+    raw = error.raw || '';
+  }
+
+  // One OCR engine at a time, including when several cloud jobs fall back together.
+  onProgress('等待本地 OCR…');
+  const local = ocrQueue.then(async () => {
+    signal?.throwIfAborted();
+    onProgress('正在加载本地 OCR…');
+    if (await offlineOcrReady(true)) onOfflineOcrReady();
+    signal?.throwIfAborted();
+    const {default: {createWorker}} = await import('./vendor/ocr/tesseract.esm.min.js');
+    const scan = await scanLabel(file, createWorker, progress => {
+      onProgress('本地识别 ' + Math.round(progress * 100) + '%');
+    }, signal);
+    return {...prepared, source: 'local', raw: scan.text || raw,
+      beans: Object.keys(scan.fields).length ? [{fields: scan.fields}] : []};
+  });
+  ocrQueue = local.catch(() => {});
+  try {
+    return await local;
+  } catch {
+    signal?.throwIfAborted();
+    return {...prepared, source: 'manual', beans: [], raw};
+  }
 }
 
 export function createImporter({camera, importRecords, onImported, onReview}) {
@@ -462,7 +498,7 @@ export function createImporter({camera, importRecords, onImported, onReview}) {
       job.beans = result.beans.map((bean, index) =>
         candidate(bean, index === 0 ? result.cover : undefined),
       );
-      job.preparedInfo = result.original
+      job.preparedInfo = result.source === 'local' ? '由设备离线识别。' : result.original
         ? '小图保留原图送识别。'
         : '已压缩后送识别，大小约 ' + Math.round(result.image.size / 1024) + ' KB。';
       job.status = 'success';

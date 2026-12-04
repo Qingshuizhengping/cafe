@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import sharp from 'sharp';
 import {createVisionServer} from './vision-server.mjs';
+import {readReportStream} from './core/yearly-report.mjs';
 
 const pixel = () => sharp({create: {width: 1, height: 1, channels: 3, background: 'white'}});
 const jpeg = await pixel().jpeg().toBuffer();
@@ -14,6 +15,7 @@ async function serve(t, reply, options = {}) {
     {baseUrl: 'https://example.test/v1', model: 'glm-test', apiKey: 'test-key', ...options},
     async (url, options) => {
       calls.push({url, body: JSON.parse(options.body)});
+      if (typeof reply === 'function') return reply();
       return {ok: true, json: async () => ({choices: [{message: {content: reply}}]})};
     },
   );
@@ -148,4 +150,24 @@ test('a source cannot exhaust the global budget or spoof a proxy header in direc
   }
   assert.equal((await post(proxied.url, '192.0.2.7')).status, 429);
   assert.equal(proxied.calls.length, 120);
+});
+
+test('yearly report validates input and streams generated text using the configured report model', async (t) => {
+  const {url, calls} = await serve(t, () => new Response(
+    'data: {"choices":[{"delta":{"content":"年度解读"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+    {headers: {'content-type': 'text/event-stream'}},
+  ), {reportModel: 'test-text-model'});
+  const endpoint = new URL('/api/yearly-report', url);
+  const send = body => fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
+  assert.equal((await send('null')).status, 400);
+  assert.equal((await send(JSON.stringify({year: 2025, stats: {text: 'a'.repeat(17000)}}))).status, 413);
+  assert.equal(calls.length, 0);
+  const response = await send(JSON.stringify({year: 2025, stats: {beanCount: 1}}));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/event-stream/);
+  let text = '';
+  await readReportStream(response.body, part => { text += part; });
+  assert.equal(text, '年度解读');
+  assert.equal(calls[0].body.model, 'test-text-model');
+  assert.equal(calls[0].body.stream, true);
 });

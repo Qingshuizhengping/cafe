@@ -1,0 +1,174 @@
+/* 安装引导（banner + iOS 三步浮层）与年度报告弹窗 —— 复用 preview.css 的主题变量 */
+
+/* ---- 顶栏 banner ---- */
+.pwa-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--glass-base, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--rule) 68%, transparent);
+  box-shadow: 0 12px 28px -16px var(--material-shadow, #00000059);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 60;
+}
+body.has-install-banner main {
+  padding-top: calc(68px + env(safe-area-inset-top, 0px));
+}
+.pwa-banner-icon { border-radius: 10px; }
+.pwa-banner-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pwa-banner-text strong { font-size: .9375rem; }
+.pwa-banner-text span { font-size: var(--type-caption); color: var(--muted); }
+.pwa-install {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: none;
+  background: var(--material-primary, var(--action));
+  color: var(--material-primary-ink, var(--action-ink));
+  font-size: var(--type-label);
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: var(--material-button-shadow, none);
+}
+.pwa-install:hover { background: var(--material-primary, var(--action-hover)); }
+.pwa-dismiss {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pwa-dismiss svg { width: 16px; height: 16px; }
+.pwa-dismiss:hover { color: var(--ink); }
+
+/* ---- iOS 三步浮层（底部弹出的深色面板，复刻截图样式） ---- */
+.pwa-guide {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+  padding: 0;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: transparent;
+}
+.pwa-guide::backdrop { background: var(--dialog-scrim, #0009); }
+@media (prefers-reduced-motion: reduce) {
+  .pwa-guide .pwa-guide-panel { animation: none; }
+}
+.pwa-guide-panel {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--glass-center, var(--surface));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--rule);
+  border-bottom: none;
+  animation: pwa-guide-rise .28s ease-out;
+}
+@keyframes pwa-guide-rise {
+  from { transform: translateY(24px); opacity: .4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.pwa-guide-panel h2 { font-size: var(--type-section); margin: 0 0 24px; }
+.pwa-guide-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pwa-guide-close svg { width: 16px; height: 16px; }
+.pwa-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+.pwa-step { display: grid; grid-template-columns: 44px 1fr; gap: 4px 18px; align-items: center; }
+.pwa-step-no { font-size: 2.25rem; font-weight: 300; color: var(--muted); line-height: 1; }
+.pwa-step p { grid-column: 2; margin: 0; color: var(--ink); font-size: var(--type-label); }
+.pwa-step-visual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: var(--type-label);
+  justify-self: start;
+}
+.pwa-step-icon { background: transparent; border: 1px solid var(--rule); color: var(--ink); }
+.pwa-step-icon svg { width: 26px; height: 26px; }
+.pwa-pill svg { width: 18px; height: 18px; }
+
+/* ---- 年度报告弹窗 ---- */
+.report-text {
+  margin-top: 10px;
+  max-height: 46dvh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  line-height: 1.75;
+  font-size: var(--type-label);
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--selection);
+  color: var(--ink);
+}
+.report-text:empty { display: none; }
+
+.page-heading-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.page-heading-actions > button,
+.page-heading-actions select {
+  min-block-size: 46px;
+}
+
+/* ---- Android 安装包下载 ---- */
+a.apk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: var(--type-label);
+  text-decoration: none;
+  cursor: pointer;
+}
+a.apk-link:hover { background: var(--action-hover); }
+
+@media (max-width: 360px) {
+  .pwa-banner { gap: 8px; padding: 8px 10px; }
+  .pwa-banner-icon { width: 36px; height: 36px; }
+  .pwa-banner-text span { display: none; }
+}

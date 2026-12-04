@@ -1,9 +1,9 @@
-import {scanLabel} from './core/scan.mjs?v=6';
-import {recordStock, flavorState, unitCost, undoStock, readBackup} from './core/journal.mjs?v=8';
-import {createWorkspace} from './workspace.mjs?v=13';
+import {recordStock, flavorState, unitCost, undoStock, readBackup} from './core/journal.mjs?v=9';
+import {createWorkspace} from './workspace.mjs?v=14';
 import {createAccountStorage} from './account.mjs?v=8';
-import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=5';
+import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {normalizeComponents} from './core/recognition.mjs';
+import {installLiquidGlass} from './core/liquid-glass.mjs?v=2';
 
 
 const $ = id => document.getElementById(id);
@@ -980,7 +980,7 @@ form.addEventListener('submit', async event => {
           if (Object.entries(values).every(([key,value]) => value === (existing.values[key] ?? ''))) return current;
           throw new Error('这颗豆已从其他页面入库，请返回豆库打开它继续编辑。当前草稿已保留。');
         }
-        return [{id, values, cover: pendingCover ?? originalCover, backCover: pendingBackCover ?? originalBackCover}, ...current];
+        return [{id, createdAt: Date.now(), values, cover: pendingCover ?? originalCover, backCover: pendingBackCover ?? originalBackCover}, ...current];
       }
       if (!existing) throw deleted;
       const changes = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== (originalValues[name] ?? '')));
@@ -1109,12 +1109,9 @@ async function handlePhoto(file, id) {
         $('scan-status').textContent = coverSaved ? (id === 'back-file' ? '已添加背面照片，保存后可在详情查看。' : '已添加豆袋图，保存后会显示在磁贴上。') : '无法生成豆袋缩略图，请换一张照片。';
         return;
       }
-      let result;
-      try {
-        result = await recognizeFile(file, controller.signal);
-      } catch {
-        // Local OCR also works when the model endpoint is unavailable.
-      }
+      const result = await recognizeFile(file, controller.signal, message => {
+        if (!controller.signal.aborted) $('scan-status').textContent = message;
+      });
       if (controller.signal.aborted) return;
       if (result?.raw) { $('raw-text').textContent = result.raw; $('raw').hidden = false; }
       if (result?.beans.length > 1) {
@@ -1124,22 +1121,12 @@ async function handlePhoto(file, id) {
       }
       if (result?.beans.length === 1 && Object.keys(result.beans[0].fields).length) {
         applyRecognition(result.beans[0].fields);
-        $('scan-status').textContent = 'GLM 已识别并填写字段，请核对后保存。';
+        $('scan-status').textContent = (result.source === 'local' ? '本地 OCR' : 'GLM') + ' 已填写字段，请核对后保存。';
         return;
       }
-      $('scan-status').textContent = 'GLM 未返回可用结果，正在转用本地 OCR…';
-      const {default: {createWorker}} = await import('./vendor/ocr/tesseract.esm.min.js');
-      if (controller.signal.aborted) return;
-      const {text, fields} = await scanLabel(file, createWorker, progress => {
-        if (!controller.signal.aborted) $('scan-status').textContent = '正在识别 ' + Math.round(progress * 100) + '%';
-      }, controller.signal);
-      if (controller.signal.aborted) return;
-      $('raw-text').textContent = text;
-      $('raw').hidden = !text.trim();
-      applyRecognition(fields);
-      $('scan-status').textContent = Object.keys(fields).length
-        ? '识别完成。可在「核对识别结果」中查看字段。'
-        : '未找到可自动填写的字段。可以查看原文、重拍或手动输入。';
+      $('scan-status').textContent = result.source === 'manual'
+        ? '本地识别未完成，照片已保留，可手动填写。可在「数据与备份」下载离线识别资源。'
+        : '未找到可填写的字段，可以查看原文、重拍或手动填写。';
     } catch {
       if (!controller.signal.aborted) $('scan-status').textContent = '识别失败。请检查网络，重拍、选用 JPEG 或手动填写。';
     } finally {
@@ -1185,7 +1172,8 @@ workspace = createWorkspace({
 importer = createImporter({
   camera: liveCamera,
   importRecords: async incoming => {
-    const validated = readBackup(JSON.stringify(incoming));
+    const createdAt = Date.now();
+    const validated = readBackup(JSON.stringify(incoming.map(record => ({...record, createdAt}))));
     for (const record of validated) {
       const start = record.values.rest === '' || record.values.rest == null ? 7 : Number(record.values.rest);
       const end = record.values.freshDays === '' || record.values.freshDays == null ? 60 : Number(record.values.freshDays);
@@ -1211,7 +1199,8 @@ account.connect(({records: current}) => {
 account.connectDialog(account.user ? workspace.importLocal : null);
 $('account-open').disabled = false;
 renderLibrary();
-if (records.length || (account.user && !readDraft(null))) showLibrary(true, false);
-else if (readDraft(null)) openRecord();
+if (!records.length && readDraft(null)) openRecord();
+else showLibrary(true, false);
+installLiquidGlass();
 
 

@@ -6,6 +6,7 @@
   },
   "scripts": {
     "prepare:ocr": "node prepare-ocr.mjs",
+    "prepare:release": "node prepare-release.mjs",
     "test": "node --test"
   },
   "dependencies": {

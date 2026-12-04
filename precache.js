@@ -1,0 +1,41 @@
+self.COFFEE_ASSETS = {
+  "shellCache": "e143f39ebff7882c",
+  "shellUrls": [
+    "/",
+    "/assets/app-icon.png",
+    "/manifest.webmanifest",
+    "/assets/install-192.png",
+    "/assets/install-512.png",
+    "/preview.css?v=33",
+    "/install.css?v=2",
+    "/install-prompt.mjs",
+    "/core/offline-ocr.mjs",
+    "/preview.mjs?v=24",
+    "/core/journal.mjs?v=9",
+    "/core/recognition.mjs",
+    "/workspace.mjs?v=14",
+    "/core/yearly-report.mjs",
+    "/core/recipes.mjs?v=8",
+    "/core/brewing.mjs?v=1",
+    "/core/scale.mjs?v=2",
+    "/core/scale-ble.mjs?v=2",
+    "/core/scale.mjs?v=1",
+    "/core/scale-bridge.mjs?v=3",
+    "/account.mjs?v=8",
+    "/importer.mjs?v=6",
+    "/core/scan.mjs?v=6",
+    "/core/label.mjs",
+    "/core/images.mjs",
+    "/core/liquid-glass.mjs?v=2",
+    "/bridge.html"
+  ],
+  "ocrCache": "c0975cdb2b8d5403",
+  "ocrUrls": [
+    "/vendor/ocr/chi_sim.traineddata.gz",
+    "/vendor/ocr/eng.traineddata.gz",
+    "/vendor/ocr/tesseract-core-lstm.wasm.js",
+    "/vendor/ocr/tesseract-core-simd-lstm.wasm.js",
+    "/vendor/ocr/tesseract.esm.min.js",
+    "/vendor/ocr/worker.min.js"
+  ]
+};

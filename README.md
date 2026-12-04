@@ -24,11 +24,11 @@
 
 ## 本地预览
 
-在本目录运行 `npm ci`、`npm run prepare:ocr`，然后运行 `python -m http.server 8765`，打开 `http://localhost:8765/`。这会在 `vendor/ocr/` 生成 OCR 脚本、识别引擎和中英语言包。
+在本目录运行 `npm ci`、`npm run prepare:release`，然后运行 `python -m http.server 8765`，打开 `http://localhost:8765/`。准备脚本生成 OCR 资源和 `precache.js` 离线清单。
 
 ## 部署
 
-将 `index.html`、`bridge.html`、`preview.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`assets/app-icon.png`、`core/` 和生成的 `vendor/ocr/` 放到静态站点根目录。站点需使用有效的 HTTPS，并以 JavaScript 类型提供 `.mjs` 文件。
+发布前运行 `npm run prepare:release`。将 `index.html`、`bridge.html`、`preview.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`install.css`、`install-prompt.mjs`、`manifest.webmanifest`、`sw.js`、`precache.js`、`assets/`、`apk/`、`core/`（页面模块）和 `vendor/ocr/` 放到静态站点。站点需使用 HTTPS，并为 `.mjs` 和 `.webmanifest` 提供正确的 MIME 类型。可在数据页下载离线资源。Android 下载提供当前云版 APK。
 
 ## 账号服务
 
@@ -85,7 +85,7 @@ coffee.example.com {
 
 ## GLM 识别
 
-在服务器安装生产依赖后，用 Node.js 20.20 或更新版本运行 `vision-server.mjs`，并将站点的 `/api/vision` 转发到识别服务。使用服务端环境变量配置供应商的 HTTPS 接口、视觉模型和 API 密钥，变量名可查看 [服务端配置入口](./vision-server.mjs)。实际密钥和服务端配置应保存在部署环境中。
+在服务器安装生产依赖后，用 Node.js 20.20 或更新版本运行 `vision-server.mjs`，并将站点的 `/api/vision` 转发到识别服务。使用服务端环境变量配置供应商的 HTTPS 接口、视觉模型和 API 密钥，变量名可查看 [服务端配置入口](./vision-server.mjs)。实际密钥和服务端配置应保存在部署环境中。年度报告的本地摘要可离线查看。AI 解读需要把同源 `/api/yearly-report` 转发到同一个识别服务，代理应关闭响应缓冲。文本模型可通过 `CAFE_REPORT_MODEL` 指定，默认沿用识别模型。
 
 ## 致谢
 

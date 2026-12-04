@@ -161,7 +161,10 @@ function validateRecord(raw) {
     return {
       id: note.id, at: numeric(note.at), updatedAt: numeric(note.updatedAt), dose: numeric(note.dose),
       rating: numeric(note.rating, {max: 5}), taste, text: String(note.text ?? ''),
-      params: Object.fromEntries(['equipment','water','temp','grind','duration','recipe'].map(key => [key, String(note.params?.[key] ?? '')])),
+      params: {
+        ...Object.fromEntries(['equipment','water','temp','grind','duration','recipe'].map(key => [key, String(note.params?.[key] ?? '')])),
+        ...(note.params?.ratio ? {ratio: String(note.params.ratio)} : {}),
+      },
     };
   });
   if (new Set(history.map(item => item.id)).size !== history.length || new Set(tastings.map(item => item.id)).size !== tastings.length) {
@@ -176,7 +179,8 @@ function validateRecord(raw) {
   }
   return {
     id: raw.id, values, cover: validImage(raw.cover), backCover: validImage(raw.backCover),
-    history, tastings, ...(raw.pinnedAt ? {pinnedAt: numeric(raw.pinnedAt)} : {}),
+    history, tastings, ...(raw.createdAt != null ? {createdAt: numeric(raw.createdAt, {max: 8.64e15})} : {}),
+    ...(raw.pinnedAt ? {pinnedAt: numeric(raw.pinnedAt)} : {}),
     ...(raw.lastDose ? {lastDose: numeric(raw.lastDose)} : {}),
   };
 }

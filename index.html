@@ -6,8 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141518">
-<title>豆档 · 咖啡豆录入</title>
+<title>豆档 · 我的豆库</title>
 <link rel="icon" type="image/png" href="./assets/app-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon.png">
 <meta name="description" content="豆档记录咖啡豆的烘焙日期、库存、冲煮和品鉴。">
 <script>
@@ -48,15 +49,18 @@
   });
 })();
 </script>
-<link rel="stylesheet" href="./preview.css?v=24">
-<script type="module" src="./preview.mjs?v=23"></script>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./preview.css?v=33">
+<link rel="stylesheet" href="./install.css?v=2">
+<script type="module" src="./install-prompt.mjs"></script>
+<script type="module" src="./preview.mjs?v=24"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
 <header class="site-header">
 <nav class="shell bar" aria-label="豆档导航">
-<span id="brand" class="brand" hidden>豆档</span>
-<button id="library-toggle" type="button">
+<span id="brand" class="brand">豆档</span>
+<button id="library-toggle" type="button" hidden>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
 我的豆库
 </button>
@@ -69,7 +73,7 @@
 </nav>
 </header>
 <main class="shell" id="main-content" tabindex="-1">
-<section id="editor">
+<section id="editor" hidden>
 <h1 id="editor-title" tabindex="-1">添加咖啡豆</h1>
 <p class="intro" id="editor-intro" hidden></p>
 <button id="show-capture" type="button" aria-controls="capture" hidden>豆袋照片与识别</button>
@@ -82,9 +86,10 @@
 <button id="camera-open" class="primary" type="button" aria-describedby="recognition-note">拍照识别</button>
 <button id="gallery-open" class="quiet" type="button" aria-describedby="recognition-note">相册识别</button>
 </div>
-<p class="capture-note" id="recognition-note">用于识别的照片会发送给 GLM。</p>
+<p class="capture-note" id="recognition-note">在线时由 GLM 识别，离线时使用设备 OCR。</p>
 <div class="capture-alternatives">
 <button id="manual-entry" class="quiet" type="button">手动录入</button>
+<button id="batch-open" class="quiet" type="button">批量 / JSON 导入</button>
 <button id="cover-open" class="quiet" type="button">仅保存封面</button>
 <button id="back-open" class="quiet" type="button">添加背面照片</button>
 </div>
@@ -113,17 +118,17 @@
 </form>
 </div>
 </section>
-<section id="library" hidden>
+<section id="library">
 <div class="library-heading">
 <h1 id="library-title" tabindex="-1">我的豆库</h1>
-<div class="library-entry-actions"><button class="primary" id="new-entry" type="button">添加咖啡豆</button><button class="secondary" id="batch-open" type="button" aria-label="批量 / JSON 导入"><span class="import-label-full">批量 / JSON 导入</span><span class="import-label-compact" aria-hidden="true">批量导入</span></button></div>
+<div class="library-entry-actions"><button class="primary" id="new-entry" type="button">添加咖啡豆</button></div>
 </div>
 <p class="library-count"><span><span>豆档</span><strong><span id="count">0</span> <small>份</small></strong></span><span><span>库存</span><strong><span id="stock-total">0</span> <small>g</small></strong></span></p>
 <p id="library-status" class="sr-only" role="status"></p>
 <div id="library-tools" class="library-tools" hidden>
 <div class="library-search">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4 4"/></svg>
-<label for="library-search" class="sr-only">搜索豆库</label><input id="library-search" type="search" placeholder="搜索豆库">
+<label for="library-search" class="sr-only">搜索豆库</label><input id="library-search" type="search" placeholder="搜索名称、产地或烘焙商">
 </div>
 <label for="library-filter" class="sr-only">库存状态</label><select id="library-filter"><option value="">全部库存</option><option value="available">还有余量</option><option value="empty">已用完</option></select>
 <label for="library-sort" class="sr-only">排序</label><select id="library-sort"><option value="recent">最近添加</option><option value="age">烘焙日期</option><option value="remaining">剩余克数</option><option value="price">单克价</option><option value="rating">个人评分</option><option value="name">名称</option></select>
@@ -146,11 +151,11 @@
 <section class="info-section" aria-labelledby="stock-history-title"><h2 id="stock-history-title">库存历史</h2><p class="supporting">库存调整单独记录，消耗统计只计算减豆与品鉴用量。</p><div id="stock-history"></div></section>
 </section>
 <section id="statistics" hidden aria-labelledby="stats-title">
-<div class="page-heading"><div><h1 id="stats-title" tabindex="-1">统计</h1></div><label class="compact-control">统计范围<select id="stats-range"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="all">全部记录</option></select></label></div>
+<div class="page-heading"><div><h1 id="stats-title" tabindex="-1">统计</h1></div><div class="page-heading-actions"><button id="report-open" class="secondary" type="button">年度报告</button><label class="compact-control">统计范围<select id="stats-range"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="all">全部记录</option></select></label></div></div>
 <div id="stats-overview" class="stat-grid"></div>
 <p class="supporting" id="stats-coverage"></p>
-<section class="info-section"><h2>消耗趋势</h2><p class="supporting">显示所选范围内最近 14 个有消耗记录的日期。</p><div id="consumption-chart" class="consumption-chart"></div></section>
-<section class="info-section"><h2>个人榜单</h2><p class="supporting">优先采用逐次品鉴的平均分，未记品鉴时采用豆档评级。</p><div id="bean-ranking"></div></section>
+<section class="info-section"><h2>消耗趋势</h2><div id="consumption-chart" class="consumption-chart"></div></section>
+<section class="info-section"><h2>个人榜单</h2><div id="bean-ranking"></div></section>
 <section class="info-section"><h2>最近消耗</h2><div id="recent-consumption"></div></section>
 </section>
 <section id="brewing" hidden aria-labelledby="brew-title">
@@ -161,14 +166,14 @@
 <div class="form-pair"><label>粉量（g）<input id="brew-dose" type="number" min="0.01" step="0.01" value="15" required></label><label>总水量（g）<input id="brew-water" type="number" min="1" step="1" value="225" required></label></div>
 <div class="form-pair"><label>粉水比<select id="brew-ratio"><option value="14">1:14</option><option value="15" selected>1:15</option><option value="16">1:16</option><option value="17">1:17</option><option value="18">1:18</option></select></label><label>预计时长（秒）<input id="brew-duration" type="number" min="30" max="3600" step="5" value="150"></label></div>
 <p class="supporting brew-fit-row"><span id="brew-ratio-readout">粉水比 1:15.0</span><button id="brew-fit" type="button" class="text-action">按粉水比重算水量</button><button id="brew-retime" type="button" class="text-action">按预计时长排段</button></p>
-<div class="form-pair"><label>水温（°C）<input id="brew-temp" type="number" min="0" max="100" value="92"></label><label>研磨度<input id="brew-grind" placeholder="例如 18 格"></label></div>
-<label>器具<input id="brew-equipment" value="V60" placeholder="例如 V60"></label>
+<div class="form-pair"><label>水温（°C）<input id="brew-temp" type="number" min="0" max="100" value="92"></label><label>研磨度<input id="brew-grind"></label></div>
+<label>器具<input id="brew-equipment" value="V60"></label>
 <fieldset class="stage-editor"><legend>分段计划</legend><p class="supporting">每段填写结束秒数与累计注水量。<span id="brew-timeline-hint" class="supporting"></span></p><div id="brew-stages"></div><button id="stage-add" type="button" class="text-action">添加一段</button></fieldset>
-<div class="form-pair"><label>保存方案的名称<input id="recipe-name" placeholder="例如 我的日常手冲"></label><button id="recipe-save" type="button" class="secondary">保存方案</button></div>
+<div class="form-pair"><label>保存方案的名称<input id="recipe-name"></label><button id="recipe-save" type="button" class="secondary">保存方案</button></div>
 </form>
 <section id="brew-timer" class="timer-panel" aria-label="冲煮计时器"><output id="brew-clock" aria-label="已用时间" aria-live="off">00:00</output><p id="brew-stage-status">准备好后开始计时</p><p id="brew-live-metrics" class="brew-metrics">粉水比 1:16.0 · 预计 1.6 g/s</p><p id="brew-announcement" class="sr-only" role="status"></p><progress id="brew-progress" max="1" value="0" aria-label="冲煮进度"></progress><div class="action-row"><button id="brew-start" class="primary" type="submit" form="brew-form">开始计时</button><button id="brew-reset" type="button">重置计时</button><button id="brew-finish" class="secondary" type="button">完成并记品鉴</button></div></section>
 <section id="brew-scale" class="brew-scale-panel" aria-labelledby="brew-scale-title">
-<div class="brew-scale-head"><div><h2 id="brew-scale-title">冲煮数据</h2><p class="supporting">连上 TIMEMORE Basic3 后，重量与流速会实时画出来，分段会跟着实测注水量推进。</p></div><button id="brew-scale-toggle" type="button" class="text-action" aria-expanded="true" aria-controls="brew-scale-body">收起</button></div>
+<div class="brew-scale-head"><div><h2 id="brew-scale-title">冲煮数据</h2></div><button id="brew-scale-toggle" type="button" class="text-action" aria-expanded="true" aria-controls="brew-scale-body">收起</button></div>
 <div class="brew-scale-links" id="brew-scale-body">
 <div class="action-row"><button id="brew-scale-connect" type="button" class="secondary" disabled>连接电子秤</button><button id="brew-scale-bridge" type="button" disabled>用手机当桥</button><button id="brew-scale-zero" type="button" class="text-action" disabled>清零</button><span id="brew-scale-status" class="supporting" role="status">正在检测蓝牙能力…</span></div>
 <p id="brew-scale-hint" class="supporting"></p>
@@ -193,7 +198,9 @@
 <section id="data-page" hidden aria-labelledby="data-title">
 <div class="page-heading"><div><h1 id="data-title" tabindex="-1">数据与备份</h1></div></div>
 <section class="info-section"><h2>导出备份</h2><button id="backup-export" type="button" class="primary">导出全部数据</button></section>
-<section class="info-section"><h2>恢复备份</h2><details class="backup-rules"><summary>合并规则</summary><p>已有数据保留；同编号但内容不同的豆档另存为副本。</p></details><label class="backup-picker"><span>选择备份文件</span><input id="backup-file" type="file" accept=".json,application/json"></label><div id="import-preview" hidden><p id="import-summary"></p><div class="action-row"><button id="backup-confirm" class="primary" type="button">确认合并导入</button><button id="backup-cancel" type="button">取消</button></div></div></section>
+<section class="info-section"><h2>离线识别</h2><p id="offline-ocr-status" role="status"></p><button id="offline-ocr-prepare" type="button" class="secondary" disabled>下载离线识别资源</button></section>
+<section class="info-section"><h2>Android 客户端</h2><a class="apk-link" href="./apk/doudang-v1.1.4.apk" download="豆档-v1.1.4.apk">下载 Android 安装包</a><p class="supporting">此安装包打开豆档云版。</p></section>
+<section class="info-section"><h2>恢复备份</h2><details class="merge-rules"><summary>合并规则</summary><p>已有数据保留；同编号但内容不同的豆档另存为副本。</p></details><label class="backup-picker"><input id="backup-file" type="file" accept=".json,application/json"><span>选择备份文件</span></label><div id="import-preview" hidden><p id="import-summary"></p><div class="action-row"><button id="backup-confirm" class="primary" type="button">确认合并导入</button><button id="backup-cancel" type="button">取消</button></div></div></section>
 <p id="data-feedback" class="feedback" role="status"></p>
 
 </section>
@@ -226,13 +233,13 @@
 <dialog id="import-dialog" aria-labelledby="import-title">
 <div class="import-job-header"><div><h2 id="import-title">导入咖啡豆</h2><p class="supporting">每批最多 5 张图片，识别后核对再入库。</p></div><button id="import-close" type="button">关闭</button></div>
 <div class="action-row"><button id="batch-choose" class="primary" type="button">从相册多选</button><button id="batch-camera" class="secondary" type="button">拍照添加</button><button id="import-stop" type="button" hidden>停止本批识别</button><button id="import-reset" type="button">清空本批</button></div>
-<p class="supporting">识别照片会发送给 GLM。每张图单独显示结果，失败的图片可重试。</p>
+<p class="supporting">在线时由 GLM 识别，离线时使用设备 OCR。每张图单独显示结果，失败的图片可重试。</p>
 <input id="batch-files" type="file" accept="image/*" multiple hidden>
 <details class="json-import"><summary>粘贴 JSON 导入</summary><div class="workspace-form"><button id="import-clipboard" class="secondary" type="button">读取剪贴板</button><label>咖啡豆 JSON<textarea id="import-json" rows="5" placeholder='单个对象或对象数组，例如 {"name":"咖啡豆名称","weight":250}'></textarea></label><button id="import-json-parse" class="secondary" type="button">解析 JSON</button></div></details>
 <div id="import-jobs"></div><div id="import-candidates"></div>
 <div class="import-footer"><p id="import-feedback" class="feedback" role="status"></p><button id="import-save" class="primary" type="button" disabled>选择要导入的豆</button></div>
 </dialog>
-<nav id="app-nav" class="app-nav" aria-label="主要功能" hidden>
+<nav id="app-nav" class="app-nav" aria-label="主要功能">
 <button id="nav-library" type="button" aria-controls="library" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 10h16m-9 0v10"/></svg><span>豆库</span></button>
 <button id="nav-brewing" type="button" aria-controls="brewing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h12v7a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4Zm12 1.5h1.75a2.75 2.75 0 0 1 0 5.5H16.5M8 3.5v2m5-2v2"/></svg><span id="brew-nav-label">冲煮</span></button>
 <button id="nav-statistics" type="button" aria-controls="statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19.5v-8m6.5 8v-15m6.5 15v-11"/></svg><span>统计</span></button>
@@ -275,5 +282,28 @@
 <p id="deduct-error" role="status"></p>
 <div class="dialog-actions"><button type="button" id="deduct-cancel">取消</button><button class="primary" type="submit">确认减豆</button></div>
 </form></dialog>
+<div id="pwa-banner" class="pwa-banner" hidden>
+<img class="pwa-banner-icon" src="./assets/app-icon.png" alt="" width="44" height="44">
+<div class="pwa-banner-text"><strong>豆档</strong><span>添加到主屏幕，离线也能打开</span></div>
+<button id="pwa-install" class="pwa-install" type="button">安装</button>
+<button id="pwa-dismiss" class="pwa-dismiss" type="button" aria-label="关闭安装提示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</div>
+<dialog id="pwa-guide" class="pwa-guide" aria-labelledby="pwa-guide-title">
+<div class="pwa-guide-panel">
+<button id="pwa-guide-close" class="pwa-guide-close" autofocus type="button" aria-label="关闭引导"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<h2 id="pwa-guide-title">安装 iOS PWA 应用</h2>
+<ol class="pwa-steps">
+<li class="pwa-step"><span class="pwa-step-no" aria-hidden="true">1</span><span class="pwa-step-visual pwa-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3"/><path d="m8 6.5 4-3.5 4 3.5"/><path d="M6.5 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-.5"/></svg></span><p>按下屏幕底部的这个按钮</p></li>
+<li class="pwa-step"><span class="pwa-step-no" aria-hidden="true">2</span><span class="pwa-step-visual pwa-pill" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>添加到主屏幕</span><p>从菜单中按下此按钮</p></li>
+<li class="pwa-step"><span class="pwa-step-no" aria-hidden="true">3</span><span class="pwa-step-visual pwa-pill" aria-hidden="true">添加</span><p>按下右上角的这个按钮</p></li>
+</ol>
+</div>
+</dialog>
+<dialog id="report-dialog" aria-labelledby="report-title">
+<div class="import-job-header"><div><h2 id="report-title">年度咖啡报告</h2><p class="supporting" id="report-subtitle"></p></div><button id="report-close" type="button">关闭</button></div>
+<p id="report-status" class="supporting" role="status"></p>
+<div id="report-text" class="report-text" aria-live="polite"></div>
+<div class="dialog-actions"><button id="report-regenerate" type="button">生成 AI 解读</button></div>
+</dialog>
 </body></html>
 

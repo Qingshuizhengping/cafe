@@ -1,5 +1,6 @@
+import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs';
 import {units, uid, localDate, roastAge, flavorState, unitCost, undoStock,
-  saveTasting, deleteTasting, consumptionEvents, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=8';
+  saveTasting, deleteTasting, consumptionEvents, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=9';
 import {validateRecipes, validateStages} from './core/recipes.mjs?v=8';
 import {waterForDose, rescaleStages, referenceTimeline, pourRate} from './core/brewing.mjs?v=1';
 import {OPCODE, buildFrame, decodeFrame, resampleSamples, flowFromSamples, pourToWater,
@@ -363,6 +364,69 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
   }
 
   $('stats-range').onchange = renderStats;
+
+
+  const reportDialog = $('report-dialog');
+  const reportStatus = $('report-status');
+  const reportButton = $('report-regenerate');
+  const reportText = $('report-text');
+  let yearlyStats;
+  let reportYear;
+  let reportRequest;
+
+  $('report-open').onclick = () => {
+    reportRequest?.abort();
+    reportRequest = undefined;
+    reportYear = new Date().getFullYear();
+    const stats = yearlyStats = buildYearlyStats(getRecords(), reportYear);
+    $('report-subtitle').textContent = reportYear + ' 年';
+    reportText.replaceChildren(node('p', '本年入库 ' + stats.beanCount + ' 包（' + grams(stats.totalWeight) +
+      '），已记录金额 ' + money(stats.totalCost) + '。冲煮 ' + stats.brewCount + ' 次，品鉴 ' + stats.tastingCount + ' 次。'));
+    if (stats.unknownYearCount) reportText.append(node('p', '另有 ' + stats.unknownYearCount + ' 包年份未知', 'supporting'));
+    reportButton.hidden = !stats.beanCount && !stats.brewCount && !stats.tastingCount;
+    reportButton.disabled = false;
+    reportButton.textContent = '生成 AI 解读';
+    reportStatus.textContent = reportButton.hidden ? '暂无本年度记录。' : 'AI 解读会发送年度统计汇总。';
+    reportDialog.showModal();
+  };
+
+  $('report-close').onclick = () => reportDialog.close();
+  reportDialog.addEventListener('close', () => {
+    if (reportDialog.open) return;
+    reportRequest?.abort();
+    reportRequest = undefined;
+  });
+  reportButton.onclick = async () => {
+    if (reportRequest) return;
+    const controller = new AbortController();
+    reportRequest = controller;
+    reportButton.disabled = true;
+    reportStatus.textContent = '正在生成年度解读…';
+    reportText.querySelector('.report-article')?.remove();
+    const article = node('div', '', 'report-article');
+    reportText.append(article);
+    try {
+      const response = await fetch(new URL('./api/yearly-report', import.meta.url), {
+        method: 'POST', headers: {'content-type': 'application/json'}, signal: controller.signal,
+        body: JSON.stringify({year: reportYear, stats: yearlyStats}),
+      });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/event-stream')) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || '年度解读服务暂不可用，请稍后重试。');
+      }
+      await readReportStream(response.body, part => article.append(document.createTextNode(part)));
+      reportStatus.textContent = '年度解读已完成。';
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      reportStatus.textContent = error.message;
+    } finally {
+      if (reportRequest === controller) {
+        reportRequest = undefined;
+        reportButton.disabled = false;
+        reportButton.textContent = '重新生成';
+      }
+    }
+  };
 
   $('backup-export').onclick = event => perform(event.currentTarget, 'data-feedback', async () => {
     downloadFile('豆档备份-' + localDate() + '.json', {format: 'doudang', version: 1, exportedAt: new Date().toISOString(), records: getRecords(), recipes: readRecipes()});
