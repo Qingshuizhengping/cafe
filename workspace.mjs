@@ -1,4 +1,4 @@
-import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs';
+import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=2';
 import {units, uid, localDate, roastAge, flavorState, unitCost, undoStock,
   saveTasting, deleteTasting, consumptionEvents, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=9';
 import {validateRecipes, validateStages} from './core/recipes.mjs?v=8';
@@ -380,8 +380,12 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     reportYear = new Date().getFullYear();
     const stats = yearlyStats = buildYearlyStats(getRecords(), reportYear);
     $('report-subtitle').textContent = reportYear + ' 年';
+    const priceCoverage = stats.pricedBeanCount < stats.beanCount
+      ? '（' + stats.pricedBeanCount + '/' + stats.beanCount + ' 包有价格记录）'
+      : '';
+    const spending = stats.totalCost === null ? '价格未记录' : '已记录金额 ' + money(stats.totalCost) + priceCoverage;
     reportText.replaceChildren(node('p', '本年入库 ' + stats.beanCount + ' 包（' + grams(stats.totalWeight) +
-      '），已记录金额 ' + money(stats.totalCost) + '。冲煮 ' + stats.brewCount + ' 次，品鉴 ' + stats.tastingCount + ' 次。'));
+      '），' + spending + '。冲煮 ' + stats.brewCount + ' 次，品鉴 ' + stats.tastingCount + ' 次。'));
     if (stats.unknownYearCount) reportText.append(node('p', '另有 ' + stats.unknownYearCount + ' 包年份未知', 'supporting'));
     reportButton.hidden = !stats.beanCount && !stats.brewCount && !stats.tastingCount;
     reportButton.disabled = false;

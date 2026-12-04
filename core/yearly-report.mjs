@@ -3,7 +3,7 @@ import {localDate} from './journal.mjs?v=9';
 function ranked(values) {
   const counts = new Map();
   for (const raw of values) {
-    const label = String(raw ?? '').trim();
+    const label = String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
     if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1]);
@@ -44,7 +44,9 @@ export function buildYearlyStats(records, year) {
   return {
     beanCount: beans.length, unknownYearCount, tastingCount: tastings.length,
     totalWeight: rounded(beans.reduce((sum, {values}) => sum + (Number(values.weight) || 0), 0)),
-    totalCost: rounded(totalCost), avgPrice: priced.length ? rounded(totalCost / priced.length) : 0,
+    pricedBeanCount: priced.length,
+    totalCost: priced.length ? rounded(totalCost) : null,
+    avgPrice: priced.length ? rounded(totalCost / priced.length) : null,
     favoriteRoaster: roaster?.[0] ?? '', favoriteRoasterCount: roaster?.[1] ?? 0,
     topOrigins: top('origin'), topVarieties: top('variety'), topProcesses: top('process'),
     roastPreference: preferences('roast')[0]?.[0] ?? '', brewCount: brewTimes.length,

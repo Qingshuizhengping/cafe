@@ -1,5 +1,5 @@
 import {recordStock, flavorState, unitCost, undoStock, readBackup} from './core/journal.mjs?v=9';
-import {createWorkspace} from './workspace.mjs?v=14';
+import {createWorkspace} from './workspace.mjs?v=15';
 import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {normalizeComponents} from './core/recognition.mjs';

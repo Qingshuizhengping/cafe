@@ -15,7 +15,7 @@ async function serve(t, reply, options = {}) {
     {baseUrl: 'https://example.test/v1', model: 'glm-test', apiKey: 'test-key', ...options},
     async (url, options) => {
       calls.push({url, body: JSON.parse(options.body)});
-      if (typeof reply === 'function') return reply();
+      if (typeof reply === 'function') return reply(calls.at(-1).body);
       return {ok: true, json: async () => ({choices: [{message: {content: reply}}]})};
     },
   );
@@ -161,8 +161,15 @@ test('yearly report validates input and streams generated text using the configu
   const send = body => fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
   assert.equal((await send('null')).status, 400);
   assert.equal((await send(JSON.stringify({year: 2025, stats: {text: 'a'.repeat(17000)}}))).status, 413);
+  for (const stats of [
+    {}, {extra: 'unexpected'}, {beanCount: -1}, {beanCount: '1'}, {avgRating: 5.5},
+    {topOrigins: ['a'.repeat(121)]}, {topOrigins: ['a', 'b', 'c', 'd']},
+    {latestBrewTime: '2025-02-29'}, {beanCount: 1, pricedBeanCount: 2},
+  ]) {
+    assert.equal((await send(JSON.stringify({year: 2025, stats}))).status, 400);
+  }
   assert.equal(calls.length, 0);
-  const response = await send(JSON.stringify({year: 2025, stats: {beanCount: 1}}));
+  const response = await send(JSON.stringify({year: 2025, stats: {beanCount: 1, pricedBeanCount: 0, totalCost: null}}));
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /^text\/event-stream/);
   let text = '';
@@ -170,4 +177,38 @@ test('yearly report validates input and streams generated text using the configu
   assert.equal(text, '年度解读');
   assert.equal(calls[0].body.model, 'test-text-model');
   assert.equal(calls[0].body.stream, true);
+});
+
+test('yearly report concurrency and source limits do not affect photo recognition', async (t) => {
+  const available = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  let reports = 0;
+  const {url} = await serve(t, async ({stream}) => {
+    if (!stream) return Response.json({choices: [{message: {content: '{"beans":[]}'}}]});
+    if (++reports === 2) started.resolve();
+    await available.promise;
+    return new Response('data: {"choices":[{"delta":{"content":"报告"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+      {headers: {'content-type': 'text/event-stream'}});
+  });
+  const report = () => fetch(new URL('/api/yearly-report', url), {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({year: 2025, stats: {beanCount: 1}}),
+  });
+  const recognize = () => fetch(url, {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: jpeg});
+  const pending = [report(), report()];
+  try {
+    await started.promise;
+    assert.equal((await report()).status, 429);
+    assert.equal((await recognize()).status, 200);
+  } finally {
+    available.resolve();
+  }
+  for (const response of await Promise.all(pending)) assert.equal(await response.text().then(text => text.includes('"done":true')), true);
+  for (let index = 0; index < 2; index++) {
+    const response = await report();
+    assert.equal(response.status, 200);
+    await response.text();
+  }
+  assert.equal((await report()).status, 429);
+  assert.equal((await recognize()).status, 200);
 });

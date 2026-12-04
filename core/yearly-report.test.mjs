@@ -63,3 +63,15 @@ test('empty, interrupted and application-error report streams never signal compl
   await assert.rejects(collect('data: {"content":"部"}\n'), /传输中断/);
   await assert.rejects(collect('data: {"error":"服务暂不可用"}\n'), /服务暂不可用/);
 });
+
+test('yearly spend distinguishes missing prices, free bags and partial price coverage', () => {
+  const withPrice = price => ({...bean, createdAt: jan, values: {...bean.values, price}});
+  for (const [records, expected] of [
+    [[withPrice('')], [0, null, null]],
+    [[withPrice('0')], [1, 0, 0]],
+    [[withPrice(''), withPrice('0'), withPrice('36')], [2, 36, 18]],
+  ]) {
+    const stats = buildYearlyStats(records, 2024);
+    assert.deepEqual([stats.pricedBeanCount, stats.totalCost, stats.avgPrice], expected);
+  }
+});
