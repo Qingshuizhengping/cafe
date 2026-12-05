@@ -2,7 +2,7 @@
  * AI Qisao background-layer optics. No DOM screenshots or experimental APIs.
  * Pass 1 renders the actual backdrop to a framebuffer; pass 2 refracts that
  * texture through rounded glass lenses while all controls remain native DOM.
- * SDF / separated RGB sampling follows the liquid-glass-web reference:
+ * The SDF approach follows the liquid-glass-web reference:
  * https://github.com/jpoindexter/liquid-glass-web (implementation written here).
  */
 const VERTEX = `attribute vec2 aPosition;
@@ -46,25 +46,21 @@ void main(){
  // Snell refraction (air / glass IOR 1.46). Interior is flat and undistorted.
  vec3 ray=refract(vec3(0.,0.,-1.),normal,1./1.46);
  vec2 shift=-ray.xy/max(abs(ray.z),.1)*38.;
- shift*=vec2(1.,-1.)/uViewport*uRefraction;
+ shift*=vec2(1.,-1.)/uViewport*uRefraction*(1.-.62*smoothstep(.55,1.,edge));
  vec2 at=uv+shift;
  vec2 soft=vec2(1.4)/uViewport;
  vec3 body=readBackdrop(at)*.5+(readBackdrop(at+soft)+readBackdrop(at-soft))*.25;
- vec3 dispersion=vec3(readBackdrop(uv+shift*1.075).r,
-                      readBackdrop(uv+shift).g,readBackdrop(uv+shift*.925).b);
- body=mix(body,dispersion,edge*.85);
- // Keep the reflection across the full top and bottom, not at the corners.
- // The curved edge normal blends continuously from that reflection into shade.
+ // Use a single diffuse gradient across the glass; CSS owns the sharp rim.
  float fresnel=.035+.965*pow(1.-normal.z,5.);
- float vertical=smoothstep(.18,.94,abs(outward.y));
- float side=smoothstep(.20,.97,abs(outward.x));
- float rim=exp(-abs(d+.9)*1.3);
- float lower=smoothstep(0.,1.,outward.y);
  vec3 reflection=readBackdrop(uv-shift*1.7);
- body=mix(body,reflection,min(.34,fresnel*.5));
+ body=mix(body,reflection,min(.23,fresnel*.36));
  body=mix(body,mix(vec3(1.),vec3(.12,.15,.17),uDark),mix(.025,.045,uDark));
- body*=1.-side*(rim*mix(.30,.50,uDark)+pow(edge,4.)*.06);
- body=mix(body,vec3(1.),rim*vertical*mix(.54,.72,uDark)*mix(1.,.89,lower));
+ float height=abs(local.y)/max(halfSize.y,1.);
+ float side=1.-smoothstep(.20,.80,height);
+ float vertical=smoothstep(.52,1.,height);
+ float bevel=pow(edge,2.5);
+ body*=1.-side*bevel*mix(.13,.23,uDark);
+ body=mix(body,vec3(1.),vertical*bevel*mix(.15,.20,uDark));
  gl_FragColor=vec4(body,coverage);
 }`;
 
