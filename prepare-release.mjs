@@ -1,8 +1,19 @@
 import './prepare-ocr.mjs';
-import {readFile, stat, readdir, writeFile} from 'node:fs/promises';
+import {copyFile, mkdir, readFile, stat, readdir, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
 const root = new URL('./', import.meta.url);
+const reportVendor = new URL('vendor/report/', root);
+await mkdir(reportVendor, {recursive: true});
+for (const [source, name] of [
+  ['markdown-it/dist/browser/markdown-it.esm.min.mjs', 'markdown-it.mjs'],
+  ['markdown-it/LICENSE', 'LICENSE-markdown-it.txt'],
+  ['html2canvas/dist/html2canvas.min.js', 'html2canvas.js'],
+  ['html2canvas/LICENSE', 'LICENSE-html2canvas.txt'],
+]) {
+  await copyFile(new URL('node_modules/' + source, root), new URL(name, reportVendor));
+}
+
 const origin = 'https://app.invalid';
 const shell = new Map();
 const resolve = (path, base) => new URL(path, origin + base);

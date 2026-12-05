@@ -1,4 +1,5 @@
-import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=3';
+import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=4';
+import {fullReportMarkdown, renderReportSheet, reportDocument, reportImage} from './core/report-document.mjs?v=1';
 import {units, uid, localDate, roastAge, flavorState, unitCost, undoStock,
   saveTasting, deleteTasting, consumptionEvents, summarizeConsumption, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=10';
 import {validateRecipes, validateStages} from './core/recipes.mjs?v=8';
@@ -368,34 +369,26 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
   const reportStatus = $('report-status');
   const reportButton = $('report-regenerate');
   const reportText = $('report-text');
+  const reportActionStatus = $('report-action-status');
   let yearlyStats;
-  let reportYear;
+  let report;
   let reportRequest;
+  let reportAnalysis = '';
 
   $('report-open').onclick = () => {
     reportRequest?.abort();
     reportRequest = undefined;
-    reportYear = new Date().getFullYear();
-    const stats = yearlyStats = buildYearlyStats(getRecords(), reportYear);
-    $('report-subtitle').textContent = reportYear + ' 年';
-    const priceCoverage = stats.pricedBeanCount < stats.beanCount
-      ? '（' + stats.pricedBeanCount + '/' + stats.beanCount + ' 包有价格记录）'
-      : '';
-    const spending = stats.totalCost === null ? '入库价格未记录' : '已记录入库金额 ' + money(stats.totalCost) + priceCoverage;
-    reportText.replaceChildren(node('p', '本年入库 ' + stats.beanCount + ' 包（' + grams(stats.totalWeight) +
-      '），' + spending + '。冲煮 ' + stats.brewCount + ' 次，品鉴 ' + stats.tastingCount + ' 次。'));
-    if (stats.consumptionCount) {
-      const cost = stats.consumptionCost === null ? '消耗花费未记录' : '已记录消耗花费 ' + money(stats.consumptionCost);
-      const coverage = stats.consumptionCost !== null && stats.unpricedConsumptionCount
-        ? '（另有 ' + stats.unpricedConsumptionCount + ' 次消耗缺价格）' : '';
-      reportText.append(node('p', '本年记录消耗 ' + grams(stats.consumedWeight) + '，' + cost + coverage + '。'));
-    }
-    if (stats.unknownYearCount) reportText.append(node('p',
-      '有 ' + stats.unknownYearCount + ' 包缺少入库日期，未计入年度入库统计。', 'supporting'));
-    reportButton.hidden = !stats.beanCount && !stats.brewCount && !stats.tastingCount && !stats.consumptionCount;
+    const year = new Date().getFullYear();
+    yearlyStats = buildYearlyStats(getRecords(), year);
+    report = reportDocument(year, yearlyStats);
+    reportAnalysis = '';
+    reportActionStatus.textContent = '';
+    $('report-subtitle').textContent = year + ' 年';
+    renderReportSheet(reportText, report, reportAnalysis);
+    reportButton.hidden = !yearlyStats.libraryBeanCount;
     reportButton.disabled = false;
     reportButton.textContent = '生成 AI 解读';
-    reportStatus.textContent = reportButton.hidden ? '本年暂无可汇总的记录。' : 'AI 解读会发送年度统计汇总。';
+    reportStatus.textContent = '';
     reportDialog.showModal();
   };
 
@@ -405,34 +398,64 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     reportRequest?.abort();
     reportRequest = undefined;
   });
+  $('report-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(fullReportMarkdown(report, reportAnalysis));
+      reportActionStatus.textContent = '已复制 Markdown。';
+    } catch {
+      reportActionStatus.textContent = '剪贴板不可用。';
+    }
+  };
+  $('report-export').onclick = async event => {
+    const button = event.currentTarget;
+    const year = report.year;
+    button.disabled = true;
+    reportActionStatus.textContent = '正在导出图片…';
+    try {
+      const blob = await reportImage(reportText);
+      const url = URL.createObjectURL(blob);
+      const link = node('a');
+      link.href = url;
+      link.download = '豆档-' + year + '-年度咖啡报告.png';
+      reportDialog.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      reportActionStatus.textContent = '年度报告图片已导出。';
+    } catch {
+      reportActionStatus.textContent = '图片导出失败，请重试。';
+    } finally {
+      button.disabled = false;
+    }
+  };
   reportButton.onclick = async () => {
     if (reportRequest) return;
     const controller = new AbortController();
     reportRequest = controller;
     reportButton.disabled = true;
     reportStatus.textContent = '正在生成年度解读…';
-    reportText.querySelector('.report-article')?.remove();
-    const article = node('div', '', 'report-article');
-    reportText.append(article);
+    let markdown = '';
     try {
       const response = await fetch(new URL('./api/yearly-report', import.meta.url), {
         method: 'POST', headers: {'content-type': 'application/json'}, signal: controller.signal,
-        body: JSON.stringify({year: reportYear, stats: yearlyStats}),
+        body: JSON.stringify({year: report.year, stats: yearlyStats}),
       });
       if (!response.ok || !response.headers.get('content-type')?.startsWith('text/event-stream')) {
         const error = await response.json().catch(() => ({}));
         throw new Error(error.message || '年度解读服务暂不可用，请稍后重试。');
       }
-      await readReportStream(response.body, part => article.append(document.createTextNode(part)));
+      await readReportStream(response.body, part => { markdown += part; });
+      if (controller.signal.aborted) return;
+      reportAnalysis = markdown.trim();
+      renderReportSheet(reportText, report, reportAnalysis);
       reportStatus.textContent = '年度解读已完成。';
     } catch (error) {
-      if (controller.signal.aborted) return;
-      reportStatus.textContent = error.message;
+      if (!controller.signal.aborted) reportStatus.textContent = error.message;
     } finally {
       if (reportRequest === controller) {
         reportRequest = undefined;
         reportButton.disabled = false;
-        reportButton.textContent = '重新生成';
+        reportButton.textContent = reportAnalysis ? '重新生成' : '生成 AI 解读';
       }
     }
   };

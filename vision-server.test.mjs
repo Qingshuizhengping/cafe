@@ -156,7 +156,7 @@ test('yearly report validates input and streams generated text using the configu
   const {url, calls} = await serve(t, () => new Response(
     'data: {"choices":[{"delta":{"content":"年度解读"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
     {headers: {'content-type': 'text/event-stream'}},
-  ), {reportModel: 'test-text-model'});
+  ), {reportModel: 'glm-5.3-flash'});
   const endpoint = new URL('/api/yearly-report', url);
   const send = body => fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
   assert.equal((await send('null')).status, 400);
@@ -166,12 +166,14 @@ test('yearly report validates input and streams generated text using the configu
     {topOrigins: ['a'.repeat(121)]}, {topOrigins: ['a', 'b', 'c', 'd']},
     {latestBrewTime: '2025-02-29'}, {beanCount: 1, pricedBeanCount: 2},
     {consumptionCount: 1, unpricedConsumptionCount: 2}, {consumedWeight: -1},
+    {libraryOrigins: [{label:'巴拿马', count:'1'}]}, {topConsumedBeans:[{label:'样例', grams:60, extra:1}]},
   ]) {
     assert.equal((await send(JSON.stringify({year: 2025, stats}))).status, 400);
   }
   assert.equal(calls.length, 0);
   const stats = {beanCount: 0, unknownYearCount: 1, totalCost: null,
-    consumptionCount: 2, consumedWeight: 37, consumptionCost: 6.25, unpricedConsumptionCount: 1};
+    consumptionCount: 2, consumedWeight: 37, consumptionCost: 6.25, unpricedConsumptionCount: 1,
+    libraryBeanCount:1, libraryOrigins:[{label:'巴拿马', count:1}], topConsumedBeans:[{label:'样例', grams:37}]};
   const response = await send(JSON.stringify({year: 2025, stats}));
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /^text\/event-stream/);
@@ -179,7 +181,9 @@ test('yearly report validates input and streams generated text using the configu
   await readReportStream(response.body, part => { text += part; });
   assert.equal(text, '年度解读');
   assert.deepEqual(JSON.parse(calls[0].body.messages[1].content), {year: 2025, stats});
-  assert.equal(calls[0].body.model, 'test-text-model');
+  assert.equal(calls[0].body.model, 'glm-5.3-flash');
+  assert.deepEqual(calls[0].body.thinking, {type:'enabled'});
+  assert.equal(calls[0].body.reasoning_effort, 'low');
   assert.equal(calls[0].body.stream, true);
 });
 

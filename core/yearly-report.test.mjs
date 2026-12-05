@@ -46,6 +46,25 @@ test('yearly report includes consumption from beans with unknown entry dates', (
   assert.equal(unpriced.unpricedConsumptionCount, 1);
 });
 
+test('library snapshot includes undated beans and ranks use independently of entry dates', () => {
+  const event = {type:'deduction', at:jan, grams:20, unitCost:null};
+  const older = {...bean, id:'older', createdAt:jan-1,
+    values:{...bean.values, name:'A', remaining:'0', origin:'巴拿马', roaster:'烘焙商甲'}};
+  const unknown = {...bean, id:'unknown',
+    values:{...bean.values, name:'B', remaining:'80.25', origin:'巴拿马', process:'水洗', variety:'瑰夏'},
+    history:[event]};
+  const stats = buildYearlyStats([older, unknown], 2024);
+  assert.equal(stats.beanCount, 0);
+  assert.equal(stats.libraryBeanCount, 2);
+  assert.equal(stats.libraryInStockCount, 1);
+  assert.equal(stats.libraryStockWeight, 80.25);
+  assert.deepEqual(stats.libraryOrigins, [{label:'巴拿马', count:2}]);
+  assert.deepEqual(stats.libraryRoasters, [{label:'烘焙商甲', count:1}]);
+  assert.deepEqual(stats.libraryProcesses, [{label:'水洗', count:1}]);
+  assert.deepEqual(stats.libraryVarieties, [{label:'瑰夏', count:1}]);
+  assert.deepEqual(stats.topConsumedBeans, [{label:'B', grams:20}]);
+});
+
 test('v1 export restores entry date, both photos, brew, ratio, stock, and recipe; legacy dates stay unknown', () => {
   const photo = 'data:image/png;base64,AA==';
   const record = saveTasting({...bean, cover:photo, backCover:photo, createdAt:jan}, note, null);

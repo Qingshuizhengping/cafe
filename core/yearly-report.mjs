@@ -1,12 +1,16 @@
-import {consumptionEvents, localDate, summarizeConsumption} from './journal.mjs?v=10';
+import {consumptionEvents, localDate, summarizeConsumption, units} from './journal.mjs?v=10';
+
+function reportLabel(value) {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+}
 
 function ranked(values) {
   const counts = new Map();
   for (const raw of values) {
-    const label = String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    const label = reportLabel(raw);
     if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  return [...counts].sort((a, b) => b[1] - a[1]);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
 }
 
 export function buildYearlyStats(records, year) {
@@ -15,7 +19,14 @@ export function buildYearlyStats(records, year) {
   const inYear = at => Number.isFinite(at) && at >= start && at < end;
   const beans = records.filter(record => inYear(record.createdAt));
   const now = Date.now();
-  const consumption = summarizeConsumption(consumptionEvents(records).filter(event => inYear(event.at) && event.at <= now));
+  const consumptionHistory = consumptionEvents(records).filter(event => inYear(event.at) && event.at <= now);
+  const consumption = summarizeConsumption(consumptionHistory);
+  const consumedByBean = new Map();
+  for (const event of consumptionHistory) {
+    consumedByBean.set(event.beanId, (consumedByBean.get(event.beanId) ?? 0) + units(event.grams));
+  }
+  const stockBy = key => ranked(records.map(record => record.values[key])).slice(0, 5)
+    .map(([label, count]) => ({label, count}));
   const unknownYearCount = records.filter(record => !Number.isFinite(record.createdAt)).length;
   const preferences = key => ranked(beans.map(record => record.values[key]));
   const priced = beans.filter(({values}) => values.price != null && String(values.price).trim() !== '' && Number.isFinite(Number(values.price)));
@@ -45,6 +56,16 @@ export function buildYearlyStats(records, year) {
   const rounded = n => Math.round(n * 100) / 100;
   return {
     ...consumption,
+    libraryBeanCount: records.length,
+    libraryInStockCount: records.filter(record => units(record.values.remaining) > 0).length,
+    libraryStockWeight: records.reduce((sum, record) => sum + (units(record.values.remaining) || 0), 0) / 100,
+    libraryOrigins: stockBy('origin'),
+    libraryRoasters: stockBy('roaster'),
+    libraryProcesses: stockBy('process'),
+    libraryVarieties: stockBy('variety'),
+    topConsumedBeans: records.filter(record => consumedByBean.has(record.id))
+      .sort((a,b) => consumedByBean.get(b.id) - consumedByBean.get(a.id)).slice(0, 5)
+      .map(record => ({label: reportLabel(record.values.name), grams: consumedByBean.get(record.id) / 100})),
     consumptionCost: consumption.consumptionCost === null ? null : rounded(consumption.consumptionCost),
     beanCount: beans.length, unknownYearCount, tastingCount: tastings.length,
     totalWeight: rounded(beans.reduce((sum, {values}) => sum + (Number(values.weight) || 0), 0)),
