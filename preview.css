@@ -1459,15 +1459,62 @@ body{
     background:linear-gradient(var(--dock-selection),var(--dock-selection)) padding-box,
       var(--rim-lighting) border-box;
   }
-  @supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
-    :where(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
-      .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
-      dialog,.pwa-banner,.pwa-guide-panel)::after{
-      border-radius:calc(var(--corner-radius,16px) * .72) calc(var(--corner-radius,16px) * .72)
-        calc(var(--corner-bottom-radius,16px) * .72) calc(var(--corner-bottom-radius,16px) * .72);
-    }
-  }
+
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active){
   :root{--rim-lighting:linear-gradient(transparent,transparent)}
+}
+
+/* The vector border follows the same cubic outline as the Safari clip.
+   Border-image paints on native fields, which don't support pseudo-elements. */
+:root{--continuous-rim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.99%22%2F%3E%3Cstop%20offset%3D%22.14%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.594%22%2F%3E%3Cstop%20offset%3D%22.28%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.16%22%2F%3E%3Cstop%20offset%3D%22.39%22%20stop-color%3D%22%23243241%22%20stop-opacity%3D%220.34%22%2F%3E%3Cstop%20offset%3D%22.61%22%20stop-color%3D%22%23243241%22%20stop-opacity%3D%220.34%22%2F%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.16%22%2F%3E%3Cstop%20offset%3D%22.86%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.54%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.96%202.4H55.04C61.808%202.4%2070.3808%202.4%2073.9904%206.0096C77.6%209.6192%2077.6%2018.192%2077.6%2024.96V55.04C77.6%2061.808%2077.6%2070.3808%2073.9904%2073.9904C70.3808%2077.6%2061.808%2077.6%2055.04%2077.6H24.96C18.192%2077.6%209.6192%2077.6%206.0096%2073.9904C2.4%2070.3808%202.4%2061.808%202.4%2055.04V24.96C2.4%2018.192%202.4%209.6192%206.0096%206.0096C9.6192%202.4%2018.192%202.4%2024.96%202.4Z%22%2F%3E%3C%2Fsvg%3E")}
+:root{--continuous-rim-dark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.63%22%2F%3E%3Cstop%20offset%3D%22.14%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.378%22%2F%3E%3Cstop%20offset%3D%22.28%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.16%22%2F%3E%3Cstop%20offset%3D%22.39%22%20stop-color%3D%22%23243241%22%20stop-opacity%3D%220.74%22%2F%3E%3Cstop%20offset%3D%22.61%22%20stop-color%3D%22%23243241%22%20stop-opacity%3D%220.74%22%2F%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.16%22%2F%3E%3Cstop%20offset%3D%22.86%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.306%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220.51%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.96%202.4H55.04C61.808%202.4%2070.3808%202.4%2073.9904%206.0096C77.6%209.6192%2077.6%2018.192%2077.6%2024.96V55.04C77.6%2061.808%2077.6%2070.3808%2073.9904%2073.9904C70.3808%2077.6%2061.808%2077.6%2055.04%2077.6H24.96C18.192%2077.6%209.6192%2077.6%206.0096%2073.9904C2.4%2070.3808%202.4%2061.808%202.4%2055.04V24.96C2.4%2018.192%202.4%209.6192%206.0096%206.0096C9.6192%202.4%2018.192%202.4%2024.96%202.4Z%22%2F%3E%3C%2Fsvg%3E")}
+:root[data-theme="dark"]{--continuous-rim:var(--continuous-rim-dark)}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--continuous-rim:var(--continuous-rim-dark)}
+}
+
+@supports(border-image: none 24 / 16px stretch){
+  :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea){
+    border-image:var(--continuous-rim) 24 / var(--corner-radius,16px) stretch;
+  }
+  @supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
+    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+        .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
+        dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel):not(:disabled){
+      border-image:var(--continuous-rim) 24 / var(--corner-radius,16px) var(--corner-radius,16px)
+        var(--corner-bottom-radius,16px) var(--corner-radius,16px) stretch;
+    }
+    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+        .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
+        dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel)::after{display:none}
+    :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea,
+        .primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+        .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
+        dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel):not(:disabled){
+      box-shadow:none;
+    }
+  }
+}
+:is(select,.compact-control select,.library-tools select,.library-filters select){
+  appearance:none;
+  -webkit-appearance:none;
+  padding-inline-end:32px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),
+    linear-gradient(135deg,var(--ink) 50%,transparent 50%),var(--material-control);
+  background-position:right 14px center,right 9px center,center;
+  background-size:5px 5px,5px 5px,auto;
+  background-repeat:no-repeat;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  :is(input,select,textarea,.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,
+      .detail-numbers,.capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
+      dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel){border-image:none !important}
+}
+@media(forced-colors:active){
+  :is(select,.compact-control select,.library-tools select,.library-filters select){
+    appearance:auto;
+    -webkit-appearance:auto;
+    background-image:none;
+  }
 }
