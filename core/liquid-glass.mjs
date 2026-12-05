@@ -55,12 +55,11 @@ void main(){
  vec3 reflection=readBackdrop(uv-shift*1.7);
  body=mix(body,reflection,min(.23,fresnel*.36));
  body=mix(body,mix(vec3(1.),vec3(.12,.15,.17),uDark),mix(.025,.045,uDark));
- float height=abs(local.y)/max(halfSize.y,1.);
- float side=1.-smoothstep(.20,.80,height);
- float vertical=smoothstep(.52,1.,height);
- float bevel=pow(edge,2.5);
- body*=1.-side*pow(edge,5.)*mix(.035,.065,uDark);
- body=mix(body,vec3(1.),vertical*bevel*mix(.15,.20,uDark));
+ // Reflection follows the edge normal through each corner into the sides.
+ float direction=smoothstep(0.,1.,abs(outward.y));
+ float strength=mix(.65,1.,.5-.5*outward.y);
+ float sheen=mix(.015,mix(.15,.20,uDark)*strength,direction);
+ body=mix(body,vec3(1.),pow(edge,2.5)*sheen);
  gl_FragColor=vec4(body,coverage);
 }`;
 

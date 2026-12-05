@@ -1199,7 +1199,7 @@ html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
   --dock-current:#005bbb;
   --dock-tint:#ffffffde;
   --dock-sheen:#ffffffb0;
-  --dock-edge:#2632401c;
+  --dock-edge:#2632400d;
   --dock-ink:#525b68;
   --dock-selection:#e8f1ff;
   --ledger-surface:#eef1f5;
@@ -1415,13 +1415,18 @@ body{
 
 /* Rim lighting is drawn once above both the refracted and CSS surfaces. */
 :root{
-  --rim-top:light-dark(#fffffff2,#ffffff91);
-  --rim-bottom:light-dark(#ffffffcf,#ffffff70);
-  --rim-side:light-dark(#47586a14,#0000002e);
+  /* Keep the reflection above the glass tone from corner to side. */
+  --rim-top:light-dark(#ffffffde,#ffffff8c);
+  --rim-side:light-dark(#ffffff24,#ffffff1c);
+  --rim-bottom:light-dark(#ffffffa6,#ffffff55);
   --rim-lighting:linear-gradient(180deg,
-    var(--rim-top), color-mix(in oklab,var(--rim-top) 45%,transparent) 18%,
-    var(--rim-side) 50%,
-    color-mix(in oklab,var(--rim-bottom) 45%,transparent) 82%, var(--rim-bottom));
+    var(--rim-top) 0%, var(--rim-top) 5%,
+    color-mix(in oklab,var(--rim-top) 61%,var(--rim-side)) 15%,
+    color-mix(in oklab,var(--rim-top) 17%,var(--rim-side)) 25%,
+    var(--rim-side) 38% 62%,
+    color-mix(in oklab,var(--rim-bottom) 17%,var(--rim-side)) 75%,
+    color-mix(in oklab,var(--rim-bottom) 61%,var(--rim-side)) 85%,
+    var(--rim-bottom) 95%, var(--rim-bottom) 100%);
 }
 .dock-rim{display:none}
 @supports (mask-composite:exclude){
@@ -1467,8 +1472,8 @@ body{
 
 /* The vector border follows the same cubic outline as the Safari clip.
    Border-image paints on native fields, which don't support pseudo-elements. */
-:root{--continuous-rim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.9%22%2F%3E%3Cstop%20offset%3D%220.19%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.42%22%2F%3E%3Cstop%20offset%3D%220.5%22%20stop-color%3D%22%2347586a%22%20stop-opacity%3D%220.08%22%2F%3E%3Cstop%20offset%3D%220.81%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.36%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.48%201.2H55.52C62.504%201.2%2071.3504%201.2%2075.0752%204.9248C78.8%208.6496%2078.8%2017.496%2078.8%2024.48V55.52C78.8%2062.504%2078.8%2071.3504%2075.0752%2075.0752C71.3504%2078.8%2062.504%2078.8%2055.52%2078.8H24.48C17.496%2078.8%208.6496%2078.8%204.9248%2075.0752C1.2%2071.3504%201.2%2062.504%201.2%2055.52V24.48C1.2%2017.496%201.2%208.6496%204.9248%204.9248C8.6496%201.2%2017.496%201.2%2024.48%201.2Z%22%2F%3E%3C%2Fsvg%3E")}
-:root{--continuous-rim-dark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.63%22%2F%3E%3Cstop%20offset%3D%220.19%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.3%22%2F%3E%3Cstop%20offset%3D%220.5%22%20stop-color%3D%22%23000%22%20stop-opacity%3D%220.18%22%2F%3E%3Cstop%20offset%3D%220.81%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.24%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.51%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.48%201.2H55.52C62.504%201.2%2071.3504%201.2%2075.0752%204.9248C78.8%208.6496%2078.8%2017.496%2078.8%2024.48V55.52C78.8%2062.504%2078.8%2071.3504%2075.0752%2075.0752C71.3504%2078.8%2062.504%2078.8%2055.52%2078.8H24.48C17.496%2078.8%208.6496%2078.8%204.9248%2075.0752C1.2%2071.3504%201.2%2062.504%201.2%2055.52V24.48C1.2%2017.496%201.2%208.6496%204.9248%204.9248C8.6496%201.2%2017.496%201.2%2024.48%201.2Z%22%2F%3E%3C%2Fsvg%3E")}
+:root{--continuous-rim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.87%22%2F%3E%3Cstop%20offset%3D%220.05%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.87%22%2F%3E%3Cstop%20offset%3D%220.15%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.59%22%2F%3E%3Cstop%20offset%3D%220.25%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.26%22%2F%3E%3Cstop%20offset%3D%220.3%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.14%22%2F%3E%3Cstop%20offset%3D%220.7%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.14%22%2F%3E%3Cstop%20offset%3D%220.75%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.23%22%2F%3E%3Cstop%20offset%3D%220.85%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.45%22%2F%3E%3Cstop%20offset%3D%220.95%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.65%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.65%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.48%201.2H55.52C62.504%201.2%2071.3504%201.2%2075.0752%204.9248C78.8%208.6496%2078.8%2017.496%2078.8%2024.48V55.52C78.8%2062.504%2078.8%2071.3504%2075.0752%2075.0752C71.3504%2078.8%2062.504%2078.8%2055.52%2078.8H24.48C17.496%2078.8%208.6496%2078.8%204.9248%2075.0752C1.2%2071.3504%201.2%2062.504%201.2%2055.52V24.48C1.2%2017.496%201.2%208.6496%204.9248%204.9248C8.6496%201.2%2017.496%201.2%2024.48%201.2Z%22%2F%3E%3C%2Fsvg%3E")}
+:root{--continuous-rim-dark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%2280%22%20viewBox%3D%220%200%2080%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.55%22%2F%3E%3Cstop%20offset%3D%220.05%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.55%22%2F%3E%3Cstop%20offset%3D%220.15%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.38%22%2F%3E%3Cstop%20offset%3D%220.25%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.18%22%2F%3E%3Cstop%20offset%3D%220.3%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.11%22%2F%3E%3Cstop%20offset%3D%220.7%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.11%22%2F%3E%3Cstop%20offset%3D%220.75%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.15%22%2F%3E%3Cstop%20offset%3D%220.85%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.24%22%2F%3E%3Cstop%20offset%3D%220.95%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.33%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220.33%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill-rule%3D%22evenodd%22%20fill%3D%22url%28%23rim%29%22%20d%3D%22M0%200H80V80H0Z%20M24.48%201.2H55.52C62.504%201.2%2071.3504%201.2%2075.0752%204.9248C78.8%208.6496%2078.8%2017.496%2078.8%2024.48V55.52C78.8%2062.504%2078.8%2071.3504%2075.0752%2075.0752C71.3504%2078.8%2062.504%2078.8%2055.52%2078.8H24.48C17.496%2078.8%208.6496%2078.8%204.9248%2075.0752C1.2%2071.3504%201.2%2062.504%201.2%2055.52V24.48C1.2%2017.496%201.2%208.6496%204.9248%204.9248C8.6496%201.2%2017.496%201.2%2024.48%201.2Z%22%2F%3E%3C%2Fsvg%3E")}
 :root[data-theme="dark"]{--continuous-rim:var(--continuous-rim-dark)}
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--continuous-rim:var(--continuous-rim-dark)}

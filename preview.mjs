@@ -4,7 +4,7 @@ import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {attachDockMotion} from './core/dock-motion.mjs';
 import {normalizeComponents} from './core/recognition.mjs';
-import {installLiquidGlass} from './core/liquid-glass.mjs?v=6';
+import {installLiquidGlass} from './core/liquid-glass.mjs?v=7';
 
 
 const $ = id => document.getElementById(id);
