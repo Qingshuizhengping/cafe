@@ -26,6 +26,26 @@ test('yearly statistics use entry dates for bags and local event dates for brews
   assert.equal(result.latestBrewTime, '2024-12-31');
 });
 
+test('yearly report includes consumption from beans with unknown entry dates', () => {
+  const event = {type:'deduction', at:jan, grams:15.25, unitCost:.4};
+  const stats = buildYearlyStats([{...bean, history:[
+    event, {...event, at:dec, grams:7.5, unitCost:null},
+    {...event, at:jan-1}, {...event, voidedAt:jan+1}, {...event, type:'adjustment'},
+  ]}], 2024);
+  assert.equal(stats.beanCount, 0);
+  assert.equal(stats.unknownYearCount, 1);
+  assert.equal(stats.brewCount, 0);
+  assert.equal(stats.tastingCount, 0);
+  assert.equal(stats.consumptionCount, 2);
+  assert.equal(stats.consumedWeight, 22.75);
+  assert.equal(stats.consumptionCost, 6.1);
+  assert.equal(stats.unpricedConsumptionCount, 1);
+
+  const unpriced = buildYearlyStats([{...bean, history:[{...event, unitCost:null}]}], 2024);
+  assert.equal(unpriced.consumptionCost, null);
+  assert.equal(unpriced.unpricedConsumptionCount, 1);
+});
+
 test('v1 export restores entry date, both photos, brew, ratio, stock, and recipe; legacy dates stay unknown', () => {
   const photo = 'data:image/png;base64,AA==';
   const record = saveTasting({...bean, cover:photo, backCover:photo, createdAt:jan}, note, null);

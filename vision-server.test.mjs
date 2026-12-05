@@ -165,16 +165,20 @@ test('yearly report validates input and streams generated text using the configu
     {}, {extra: 'unexpected'}, {beanCount: -1}, {beanCount: '1'}, {avgRating: 5.5},
     {topOrigins: ['a'.repeat(121)]}, {topOrigins: ['a', 'b', 'c', 'd']},
     {latestBrewTime: '2025-02-29'}, {beanCount: 1, pricedBeanCount: 2},
+    {consumptionCount: 1, unpricedConsumptionCount: 2}, {consumedWeight: -1},
   ]) {
     assert.equal((await send(JSON.stringify({year: 2025, stats}))).status, 400);
   }
   assert.equal(calls.length, 0);
-  const response = await send(JSON.stringify({year: 2025, stats: {beanCount: 1, pricedBeanCount: 0, totalCost: null}}));
+  const stats = {beanCount: 0, unknownYearCount: 1, totalCost: null,
+    consumptionCount: 2, consumedWeight: 37, consumptionCost: 6.25, unpricedConsumptionCount: 1};
+  const response = await send(JSON.stringify({year: 2025, stats}));
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /^text\/event-stream/);
   let text = '';
   await readReportStream(response.body, part => { text += part; });
   assert.equal(text, '年度解读');
+  assert.deepEqual(JSON.parse(calls[0].body.messages[1].content), {year: 2025, stats});
   assert.equal(calls[0].body.model, 'test-text-model');
   assert.equal(calls[0].body.stream, true);
 });

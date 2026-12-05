@@ -1,5 +1,5 @@
 self.COFFEE_ASSETS = {
-  "shellCache": "aebee5744fcb8964",
+  "shellCache": "fbe49428c6125847",
   "shellUrls": [
     "/",
     "/assets/app-icon.png",
@@ -11,11 +11,11 @@ self.COFFEE_ASSETS = {
     "/corners.css?v=2",
     "/install-prompt.mjs",
     "/core/offline-ocr.mjs",
-    "/preview.mjs?v=31",
-    "/core/journal.mjs?v=9",
+    "/preview.mjs?v=32",
+    "/core/journal.mjs?v=10",
     "/core/recognition.mjs",
-    "/workspace.mjs?v=15",
-    "/core/yearly-report.mjs?v=2",
+    "/workspace.mjs?v=16",
+    "/core/yearly-report.mjs?v=3",
     "/core/recipes.mjs?v=8",
     "/core/brewing.mjs?v=1",
     "/core/scale.mjs?v=2",

@@ -1,6 +1,6 @@
-import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=2';
+import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=3';
 import {units, uid, localDate, roastAge, flavorState, unitCost, undoStock,
-  saveTasting, deleteTasting, consumptionEvents, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=9';
+  saveTasting, deleteTasting, consumptionEvents, summarizeConsumption, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=10';
 import {validateRecipes, validateStages} from './core/recipes.mjs?v=8';
 import {waterForDose, rescaleStages, referenceTimeline, pourRate} from './core/brewing.mjs?v=1';
 import {OPCODE, buildFrame, decodeFrame, resampleSamples, flowFromSamples, pourToWater,
@@ -308,9 +308,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const cutoff = days === 'all' ? 0 : Date.now() - Number(days) * 86400000;
     const all = consumptionEvents(records);
     const events = all.filter(event => event.at >= cutoff && event.at <= Date.now());
-    const total = events.reduce((sum, event) => sum + units(event.grams), 0) / 100;
-    const priced = events.filter(event => event.unitCost != null);
-    const cost = priced.reduce((sum, event) => sum + event.grams * event.unitCost, 0);
+    const {consumedWeight, consumptionCost, unpricedConsumptionCount} = summarizeConsumption(events);
     const stock = records.reduce((sum, record) => sum + units(record.values.remaining), 0) / 100;
     const stockValue = records.reduce((sum, record) => sum + Number(record.values.remaining) * (unitCost(record.values) ?? 0), 0);
     const recent = all.filter(event => event.at >= Date.now() - 30 * 86400000 && event.at <= Date.now());
@@ -318,15 +316,15 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const daily = observedDays ? recent.reduce((sum, event) => sum + event.grams, 0) / observedDays : 0;
     const overview = $('stats-overview');
     overview.replaceChildren();
-    for (const [label, value] of [['记录消耗', grams(total)], ['记录花费', money(cost)],
+    for (const [label, value] of [['记录消耗', grams(consumedWeight)], ['记录花费', money(consumptionCost ?? 0)],
       ['当前库存', grams(stock)], ['有价格的库存价值', money(stockValue)], ['日均消耗', daily ? grams(daily) : '暂无记录'],
       ['库存预计可用', daily ? Math.ceil(stock / daily) + ' 天' : '待积累消耗记录']]) {
       const metric = node('div', null, 'stat');
       metric.append(node('span', label), node('strong', value));
       overview.append(metric);
     }
-    const unknown = events.length - priced.length;
-    $('stats-coverage').textContent = '统计以本次更新后记录的实际用量为准。' + (unknown ? unknown + ' 次消耗缺价格，未计入花费。' : '') +
+    $('stats-coverage').textContent = '统计以本次更新后记录的实际用量为准。' +
+      (unpricedConsumptionCount ? unpricedConsumptionCount + ' 次消耗缺价格，未计入花费。' : '') +
       '库存预测按近 30 天内已记录时段估算，未记录的用量无法纳入。';
     const chart = $('consumption-chart');
     chart.replaceChildren();
@@ -383,14 +381,21 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const priceCoverage = stats.pricedBeanCount < stats.beanCount
       ? '（' + stats.pricedBeanCount + '/' + stats.beanCount + ' 包有价格记录）'
       : '';
-    const spending = stats.totalCost === null ? '价格未记录' : '已记录金额 ' + money(stats.totalCost) + priceCoverage;
+    const spending = stats.totalCost === null ? '入库价格未记录' : '已记录入库金额 ' + money(stats.totalCost) + priceCoverage;
     reportText.replaceChildren(node('p', '本年入库 ' + stats.beanCount + ' 包（' + grams(stats.totalWeight) +
       '），' + spending + '。冲煮 ' + stats.brewCount + ' 次，品鉴 ' + stats.tastingCount + ' 次。'));
-    if (stats.unknownYearCount) reportText.append(node('p', '另有 ' + stats.unknownYearCount + ' 包年份未知', 'supporting'));
-    reportButton.hidden = !stats.beanCount && !stats.brewCount && !stats.tastingCount;
+    if (stats.consumptionCount) {
+      const cost = stats.consumptionCost === null ? '消耗花费未记录' : '已记录消耗花费 ' + money(stats.consumptionCost);
+      const coverage = stats.consumptionCost !== null && stats.unpricedConsumptionCount
+        ? '（另有 ' + stats.unpricedConsumptionCount + ' 次消耗缺价格）' : '';
+      reportText.append(node('p', '本年记录消耗 ' + grams(stats.consumedWeight) + '，' + cost + coverage + '。'));
+    }
+    if (stats.unknownYearCount) reportText.append(node('p',
+      '有 ' + stats.unknownYearCount + ' 包缺少入库日期，未计入年度入库统计。', 'supporting'));
+    reportButton.hidden = !stats.beanCount && !stats.brewCount && !stats.tastingCount && !stats.consumptionCount;
     reportButton.disabled = false;
     reportButton.textContent = '生成 AI 解读';
-    reportStatus.textContent = reportButton.hidden ? '暂无本年度记录。' : 'AI 解读会发送年度统计汇总。';
+    reportStatus.textContent = reportButton.hidden ? '本年暂无可汇总的记录。' : 'AI 解读会发送年度统计汇总。';
     reportDialog.showModal();
   };
 

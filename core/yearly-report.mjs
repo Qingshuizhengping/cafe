@@ -1,4 +1,4 @@
-import {localDate} from './journal.mjs?v=9';
+import {consumptionEvents, localDate, summarizeConsumption} from './journal.mjs?v=10';
 
 function ranked(values) {
   const counts = new Map();
@@ -14,6 +14,8 @@ export function buildYearlyStats(records, year) {
   const end = new Date(year + 1, 0, 1).getTime();
   const inYear = at => Number.isFinite(at) && at >= start && at < end;
   const beans = records.filter(record => inYear(record.createdAt));
+  const now = Date.now();
+  const consumption = summarizeConsumption(consumptionEvents(records).filter(event => inYear(event.at) && event.at <= now));
   const unknownYearCount = records.filter(record => !Number.isFinite(record.createdAt)).length;
   const preferences = key => ranked(beans.map(record => record.values[key]));
   const priced = beans.filter(({values}) => values.price != null && String(values.price).trim() !== '' && Number.isFinite(Number(values.price)));
@@ -42,6 +44,8 @@ export function buildYearlyStats(records, year) {
   const top = key => preferences(key).slice(0, 3).map(([label]) => label);
   const rounded = n => Math.round(n * 100) / 100;
   return {
+    ...consumption,
+    consumptionCost: consumption.consumptionCost === null ? null : rounded(consumption.consumptionCost),
     beanCount: beans.length, unknownYearCount, tastingCount: tastings.length,
     totalWeight: rounded(beans.reduce((sum, {values}) => sum + (Number(values.weight) || 0), 0)),
     pricedBeanCount: priced.length,

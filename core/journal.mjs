@@ -114,6 +114,16 @@ export function consumptionEvents(records) {
     .map(event => ({...event, beanId: record.id, beanName: record.values.name})));
 }
 
+export function summarizeConsumption(events) {
+  const priced = events.filter(event => event.unitCost != null);
+  return {
+    consumptionCount: events.length,
+    consumedWeight: events.reduce((sum, event) => sum + units(event.grams), 0) / 100,
+    consumptionCost: priced.length ? priced.reduce((sum, event) => sum + event.grams * event.unitCost, 0) : null,
+    unpricedConsumptionCount: events.length - priced.length,
+  };
+}
+
 const VALUE_FIELDS = ['name','weight','remaining','roastDate','price','roaster','roast','origin','farm','variety',
   'altitude','process','flavors','rest','freshDays','storage','rating','notes','category','group','country','region','station','batch','components'];
 
