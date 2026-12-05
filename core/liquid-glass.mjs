@@ -59,7 +59,7 @@ void main(){
  float side=1.-smoothstep(.20,.80,height);
  float vertical=smoothstep(.52,1.,height);
  float bevel=pow(edge,2.5);
- body*=1.-side*bevel*mix(.13,.23,uDark);
+ body*=1.-side*pow(edge,5.)*mix(.035,.065,uDark);
  body=mix(body,vec3(1.),vertical*bevel*mix(.15,.20,uDark));
  gl_FragColor=vec4(body,coverage);
 }`;
