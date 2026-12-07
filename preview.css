@@ -5,6 +5,8 @@
 /* Hallmark · waive 72 · optional field groups have nested fieldsets in the editor · the nested editor groups are outside the inventory redesign and retain their layout */
 :root{
   color-scheme:light;
+  --dd-safe-top:env(safe-area-inset-top, 0px);
+  --dd-safe-bottom:env(safe-area-inset-bottom, 0px);
   --plot-water:#3b6fd4;
   --plot-flow:#607184;
   --plot-label:#f5f7fa;
@@ -90,16 +92,24 @@
     --tile-line:#414957;
   }
 }
+/* The APK's SystemBars bridge can report insets as custom properties instead of env().
+   Take the larger reading, not the sum; an explicit native 0px means the WebView is already inset. */
+:root[data-android-shell]{
+  --dd-safe-top:max(env(safe-area-inset-top, 0px),var(--safe-area-inset-top,var(--dd-missing-top,0px)));
+  --dd-safe-bottom:max(env(safe-area-inset-bottom, 0px),var(--safe-area-inset-bottom,var(--dd-missing-bottom,0px)));
+}
+:root[data-android-edge-fallback]{--dd-missing-bottom:28px}
+@media(orientation:portrait){:root[data-android-edge-fallback]{--dd-missing-top:32px}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{overflow-x:clip;scroll-padding-block:calc(72px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom))}
+html{overflow-x:clip;scroll-padding-block:calc(72px + var(--dd-safe-top)) calc(80px + var(--dd-safe-bottom))}
 body{overflow-x:clip;margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);background:var(--bg)}
-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+main{padding-bottom:calc(100px + var(--dd-safe-bottom))}
 .site-header{
   position:sticky;
   top:0;
   z-index:1;
-  padding-top:env(safe-area-inset-top);
+  padding-top:var(--dd-safe-top);
   border-bottom:1px solid var(--rule);
   background:var(--bg);
   background:color-mix(in srgb,var(--bg) 88%,transparent);
@@ -108,7 +118,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
 .shell{max-width:920px;margin:auto;padding-inline:24px}
 .skip-link:not(:focus){position:fixed;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
-.skip-link:focus{position:fixed;z-index:3;inset-block-start:calc(8px + env(safe-area-inset-top));inset-inline-start:16px;padding:10px 14px;border-radius:10px;background:var(--surface);color:var(--ink)}
+.skip-link:focus{position:fixed;z-index:3;inset-block-start:calc(8px + var(--dd-safe-top));inset-inline-start:16px;padding:10px 14px;border-radius:10px;background:var(--surface);color:var(--ink)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px}
 .brand{font-size:20px;font-weight:750;white-space:nowrap}
 .bar button{border-radius:22px;font-size:14px;font-weight:650}
@@ -145,7 +155,7 @@ fieldset h2{margin-bottom:8px}
 input,select,textarea{width:100%;min-width:0;min-height:42px;border:1px solid var(--control-edge);border-radius:6px;background:transparent;padding:6px 8px}
 input::placeholder,textarea::placeholder{color:var(--muted)}
 textarea{resize:vertical}
-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;bottom:0;padding:10px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--bg)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;bottom:0;padding:10px 0 max(10px,var(--dd-safe-bottom));border-top:1px solid var(--rule);background:var(--bg)}
 footer p{margin:0;font-size:14px;color:var(--muted)}
 footer button{flex-shrink:0}
 #entries{margin-top:16px}
@@ -265,7 +275,7 @@ dialog input:not([type=checkbox],[type=range]),dialog textarea{border-color:var(
   position:fixed;
   z-index:2;
   inset-inline:0;
-  bottom:max(14px,calc(env(safe-area-inset-bottom) + 4px));
+  bottom:max(14px,calc(var(--dd-safe-bottom) + 4px));
   width:min(352px,calc(100% - 32px));
   margin-inline:auto;
   padding:var(--dock-pad);
@@ -425,7 +435,7 @@ progress::-moz-progress-bar{background:var(--ink)}
 .workspace-form summary{cursor:pointer;min-height:44px}
 .form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .taste-dimensions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-dialog{max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px 76px}
+dialog{max-height:calc(100dvh - 28px - var(--dd-safe-top) - var(--dd-safe-bottom));overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px 76px}
 dialog .dialog-actions{position:sticky;bottom:-22px;background:var(--surface);padding-block:12px 0}
 .stage-editor{background:transparent;margin:0;padding:12px}
 .stage-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:12px}
@@ -1083,14 +1093,14 @@ footer{
   .secondary:not(:disabled):hover,#theme-toggle:hover{background:var(--material-button);box-shadow:var(--material-button-shadow),inset 0 0 0 1px var(--material-button-edge)}
 }
 @media(max-width:690px){
-  html{scroll-padding-block:calc(64px + env(safe-area-inset-top)) calc(96px + env(safe-area-inset-bottom))}
+  html{scroll-padding-block:calc(64px + var(--dd-safe-top)) calc(96px + var(--dd-safe-bottom))}
   .shell{padding-inline:18px}
   .bar{min-height:56px}
   .brand{font-size:19px;letter-spacing:.02em}
   h1{font-size:clamp(1.75rem,8vw,2.125rem);letter-spacing:-.035em}
   h2{font-size:1.125rem}
   .intro{font-size:.9375rem;line-height:1.55}
-  main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  main{padding-bottom:calc(112px + var(--dd-safe-bottom))}
   .layout{gap:16px}
   .capture{padding:16px;text-align:start}
   .viewfinder{height:112px;margin-bottom:14px}
@@ -1141,7 +1151,7 @@ footer{
   .timer-panel,.brew-scale-panel{border-radius:20px}
   .brew-stats{gap:10px}
   .brew-stat{border-radius:16px;padding:12px 14px}
-  .app-nav{bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));width:min(360px,calc(100% - 24px))}
+  .app-nav{bottom:max(12px,calc(var(--dd-safe-bottom) + 6px));width:min(360px,calc(100% - 24px))}
   .app-nav button{min-height:52px}
   dialog{width:min(430px,calc(100% - 20px));padding:20px}
 }
@@ -1523,3 +1533,30 @@ body{
     background-image:none;
   }
 }
+
+.today-brew{
+  margin-top:12px;padding:14px 16px;background:var(--ledger-surface,var(--surface));
+  color:var(--ink);border:1px solid var(--tile-line,var(--rule));border-radius:18px
+}
+.today-brew[hidden],.today-brew [hidden]{display:none}
+.today-brew-main{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px
+}
+.today-brew-copy h2,.today-brew-copy p{margin:0}
+.today-brew-copy h2{font-size:.78rem;font-weight:650;color:var(--muted);letter-spacing:.05em}
+.today-brew-copy .today-brew-name{margin-top:5px;font-size:1.125rem;font-weight:720;overflow-wrap:anywhere}
+.today-brew-note{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.today-brew-copy .today-brew-note{margin-top:3px}
+.today-brew-main button{min-height:44px;white-space:nowrap;padding-inline:12px}
+.today-brew-fresh{margin-top:10px;padding-top:2px;border-top:1px solid var(--tile-line,var(--rule))}
+.today-brew-fresh summary{min-height:44px;align-content:center;cursor:pointer;color:var(--ink);font-size:.86rem;font-weight:650}
+.today-brew-fresh ul{list-style:none;margin:0;padding:0}
+.today-brew-fresh button{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;
+  min-height:44px;background:transparent;color:inherit;border:0;padding:6px 0;text-align:start;
+  box-shadow:none
+}
+.today-brew-fresh button strong{overflow-wrap:anywhere}
+.today-brew-fresh button small{flex:none;color:var(--muted)}
+.today-brew-fresh button:hover strong{text-decoration:underline}
+@media(forced-colors:active){.today-brew,.today-brew-fresh{border-color:CanvasText}}

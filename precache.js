@@ -1,22 +1,23 @@
 self.COFFEE_ASSETS = {
-  "shellCache": "2493e282adc94900",
+  "shellCache": "11fce205c8ae8545",
   "shellUrls": [
     "/",
     "/assets/app-icon.png",
     "/manifest.webmanifest",
     "/assets/install-192.png",
     "/assets/install-512.png",
-    "/preview.css?v=40",
+    "/preview.css?v=42",
     "/report.css?v=1",
-    "/install.css?v=2",
+    "/install.css?v=3",
     "/corners.css?v=2",
     "/install-prompt.mjs",
     "/core/offline-ocr.mjs",
     "/vendor/report/html2canvas.js?v=1.4.1",
-    "/preview.mjs?v=33",
+    "/preview.mjs?v=34",
     "/core/journal.mjs?v=10",
     "/core/recognition.mjs",
-    "/workspace.mjs?v=17",
+    "/core/today-brew.mjs",
+    "/workspace.mjs?v=18",
     "/core/yearly-report.mjs?v=4",
     "/core/report-document.mjs?v=1",
     "/vendor/report/markdown-it.mjs?v=15.0.3",
@@ -33,7 +34,8 @@ self.COFFEE_ASSETS = {
     "/core/images.mjs",
     "/core/dock-motion.mjs",
     "/core/liquid-glass.mjs?v=7",
-    "/bridge.html"
+    "/bridge.html",
+    "/preview.css?v=40"
   ],
   "ocrCache": "c0975cdb2b8d5403",
   "ocrUrls": [

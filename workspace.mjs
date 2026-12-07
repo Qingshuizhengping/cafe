@@ -921,14 +921,17 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
       ratio: stats.liveRatio ? formatRatio(stats.liveRatio) : ratioLabel(session.dose, session.water),
       measuredDose: stats.actualDose ?? null, measuredWater: stats.pouredWater ?? null});
   });
+  function openBrewFor(beanId) {
+    if (session && session.beanId !== beanId) return '有一杯冲煮尚未结束，请完成或重置后再换豆。';
+    show('brewing');
+    $('brew-bean').value = beanId;
+    return '';
+  }
   $('detail-brew').onclick = () => {
     const bean = selectedBean();
-    if (session && session.beanId !== bean.id) {
-      $('detail-feedback').textContent = '有一杯冲煮正在计时，请到冲煮页完成或重置后再换豆。';
-      return;
-    }
-    show('brewing');
-    $('brew-bean').value = bean.id;
+    if (!bean) return;
+    const error = openBrewFor(bean.id);
+    if (error) $('detail-feedback').textContent = error;
   };
   $('brew-recipe').onchange = () => loadRecipe($('brew-recipe').value);
   $('brew-water').onchange = () => {
@@ -1079,5 +1082,5 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
   } catch { $('brew-feedback').textContent = '上次计时未能恢复，可以重新开始。'; }
   renderTimer();
   setInterval(() => {if (session?.startedAt) renderTimer();}, 500);
-  return {hide, show, openDetail, refresh, refreshRecipes, importLocal};
+  return {hide, show, openDetail, openBrewFor, refresh, refreshRecipes, importLocal};
 }

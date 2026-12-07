@@ -13,6 +13,20 @@
 <meta name="description" content="豆档记录咖啡豆的烘焙日期、库存、冲煮和品鉴。">
 <script>
 (() => {
+  function detectAndroidShell() {
+    if (typeof window.androidBridge?.postMessage !== 'function' &&
+        window.Capacitor?.getPlatform?.() !== 'android') return;
+    const root = document.documentElement;
+    root.dataset.androidShell = '';
+    const android = /Android (\d+)/i.exec(navigator.userAgent);
+    if (Number(android?.[1]) >= 15) root.dataset.androidEdgeFallback = '';
+  }
+  detectAndroidShell();
+  document.addEventListener('DOMContentLoaded', detectAndroidShell, {once:true});
+})();
+</script>
+<script>
+(() => {
   const key = 'doudang-theme';
   const root = document.documentElement;
   const system = matchMedia('(prefers-color-scheme: dark)');
@@ -50,13 +64,13 @@
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./preview.css?v=40">
+<link rel="stylesheet" href="./preview.css?v=42">
 <link rel="stylesheet" href="./report.css?v=1">
-<link rel="stylesheet" href="./install.css?v=2">
+<link rel="stylesheet" href="./install.css?v=3">
 <link rel="stylesheet" href="./corners.css?v=2">
 <script type="module" src="./install-prompt.mjs"></script>
 <script defer src="./vendor/report/html2canvas.js?v=1.4.1"></script>
-<script type="module" src="./preview.mjs?v=33"></script>
+<script type="module" src="./preview.mjs?v=34"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -128,6 +142,17 @@
 </div>
 <p class="library-count"><span><span>豆档</span><strong><span id="count">0</span> <small>份</small></strong></span><span><span>库存</span><strong><span id="stock-total">0</span> <small>g</small></strong></span></p>
 <p id="library-status" class="sr-only" role="status"></p>
+<section id="today-brew" class="today-brew" aria-labelledby="today-brew-title" hidden>
+<div class="today-brew-main">
+<div class="today-brew-copy"><h2 id="today-brew-title">今天喝哪包</h2><p id="today-brew-name" class="today-brew-name"></p><p id="today-brew-note" class="today-brew-note"></p></div>
+<button id="today-brew-open" class="primary" type="button">去冲煮</button>
+</div>
+<p id="today-brew-feedback" class="today-brew-note" role="status" hidden></p>
+<details id="today-brew-fresh" class="today-brew-fresh" hidden>
+<summary><span id="today-brew-count"></span></summary>
+<ul id="today-brew-list"></ul>
+</details>
+</section>
 <div id="library-tools" class="library-tools" hidden>
 <div class="library-search">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4 4"/></svg>

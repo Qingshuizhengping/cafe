@@ -3,7 +3,7 @@
 /* ---- 顶栏 banner ---- */
 .pwa-banner {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  top: calc(var(--dd-safe-top) + 68px);
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, calc(100vw - 24px));
@@ -20,7 +20,7 @@
   z-index: 60;
 }
 body.has-install-banner main {
-  padding-top: calc(68px + env(safe-area-inset-top, 0px));
+  padding-top: calc(68px + var(--dd-safe-top));
 }
 .pwa-banner-icon { border-radius: 10px; }
 .pwa-banner-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -60,7 +60,7 @@ body.has-install-banner main {
   inset: auto 0 0;
   margin: 0 auto;
   width: min(100%, 560px);
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - var(--dd-safe-top));
   padding: 0;
   border: 0;
   border-radius: 22px 22px 0 0;
@@ -74,7 +74,7 @@ body.has-install-banner main {
   position: relative;
   width: 100%;
   max-width: 560px;
-  padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 28px 24px calc(28px + var(--dd-safe-bottom));
   border-radius: 22px 22px 0 0;
   background: var(--glass-center, var(--surface));
   backdrop-filter: blur(20px);

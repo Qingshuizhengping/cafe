@@ -1,5 +1,6 @@
-import {recordStock, flavorState, unitCost, undoStock, readBackup} from './core/journal.mjs?v=10';
-import {createWorkspace} from './workspace.mjs?v=17';
+import {recordStock, flavorState, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=10';
+import {todayBrew} from './core/today-brew.mjs';
+import {createWorkspace} from './workspace.mjs?v=18';
 import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {attachDockMotion} from './core/dock-motion.mjs';
@@ -568,7 +569,56 @@ $('confirm-delete-bean').onclick = async () => {
   }
 };
 
+let todayBrewDate;
+
+function renderTodayBrew(now = new Date()) {
+  todayBrewDate = localDate(now);
+  const {pick, fresh} = todayBrew(records, now);
+  $('today-brew').hidden = !pick;
+  const reminder = $('today-brew-fresh');
+  reminder.hidden = !fresh.length;
+  if (!fresh.length) reminder.open = false;
+  const list = $('today-brew-list');
+  list.replaceChildren();
+  if (!pick) return;
+  const dateLabel = ({since}) => since === 0 ? '今天到赏味期' : since === 1 ? '昨天到赏味期' : '前天到赏味期';
+  const note = pick.left <= 3
+    ? (pick.left === 0 ? '参考赏味期最后一天' : '距参考赏味期结束还有 ' + pick.left + ' 天')
+    : pick.low ? '快喝完了' : pick.fresh ? dateLabel(pick) : '正处参考赏味期';
+  $('today-brew-name').textContent = pick.record.values.name;
+  $('today-brew-note').textContent = note + ' · 剩 ' + formatGrams.format(pick.remaining / 100) + ' g';
+  $('today-brew-open').setAttribute('aria-label', '去冲煮：' + pick.record.values.name);
+  $('today-brew-open').onclick = () => {
+    const message = workspace.openBrewFor(pick.record.id);
+    $('today-brew-feedback').textContent = message;
+    $('today-brew-feedback').hidden = !message;
+  };
+  $('today-brew-feedback').hidden = true;
+  $('today-brew-count').textContent = '刚到赏味期 · ' + fresh.length + ' 包';
+  for (const item of fresh) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    const name = document.createElement('strong');
+    name.textContent = item.record.values.name;
+    const date = document.createElement('small');
+    date.textContent = dateLabel(item);
+    button.append(name, date);
+    button.onclick = () => workspace.openDetail(item.record);
+    row.append(button);
+    list.append(row);
+  }
+}
+
+function refreshTodayIfDateChanged() {
+  if (!document.hidden && todayBrewDate !== localDate()) renderTodayBrew();
+}
+document.addEventListener('visibilitychange', refreshTodayIfDateChanged);
+window.addEventListener('pageshow', refreshTodayIfDateChanged);
+setInterval(refreshTodayIfDateChanged, 60000);
+
 function renderLibrary(announceResults = false) {
+  if (!announceResults) renderTodayBrew();
   closeBeanActions = undefined;
   $('count').textContent = String(records.length);
   const stockTotal = records.reduce((total, {values}) => {
