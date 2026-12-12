@@ -7,7 +7,8 @@
   "scripts": {
     "prepare:ocr": "node prepare-ocr.mjs",
     "prepare:release": "node prepare-release.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build:release": "node prepare-release.mjs && node stage-release.mjs"
   },
   "dependencies": {
     "better-sqlite3": "12.8.0",

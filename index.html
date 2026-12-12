@@ -70,7 +70,7 @@
 <link rel="stylesheet" href="./corners.css?v=2">
 <script type="module" src="./install-prompt.mjs"></script>
 <script defer src="./vendor/report/html2canvas.js?v=1.4.1"></script>
-<script type="module" src="./preview.mjs?v=34"></script>
+<script type="module" src="./preview.mjs?v=35"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -158,7 +158,7 @@
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4 4"/></svg>
 <label for="library-search" class="sr-only">搜索豆库</label><input id="library-search" type="search" placeholder="搜索名称、产地或烘焙商">
 </div>
-<label for="library-filter" class="sr-only">库存状态</label><select id="library-filter"><option value="">全部库存</option><option value="available">还有余量</option><option value="empty">已用完</option></select>
+<label for="library-filter" class="sr-only">库存状态</label><select id="library-filter"><option value="">全部库存</option><option value="available">还有余量</option><option value="empty">已用完</option><option value="archived">已归档</option></select>
 <label for="library-sort" class="sr-only">排序</label><select id="library-sort"><option value="recent">最近添加</option><option value="age">烘焙日期</option><option value="remaining">剩余克数</option><option value="price">单克价</option><option value="rating">个人评分</option><option value="name">名称</option></select>
 </div>
 <details class="library-filter-panel" id="library-filters" hidden><summary>更多筛选</summary><div class="library-filters">
@@ -228,7 +228,7 @@
 <section class="info-section"><h2>导出备份</h2><button id="backup-export" type="button" class="primary">导出全部数据</button></section>
 <section class="info-section"><h2>离线识别</h2><p id="offline-ocr-status" role="status"></p><button id="offline-ocr-prepare" type="button" class="secondary" disabled>下载离线识别资源</button></section>
 <section class="info-section"><h2>Android 客户端</h2><a class="apk-link" href="./apk/doudang-v1.1.4.apk" download="豆档-v1.1.4.apk">下载 Android 安装包</a><p class="supporting">此安装包打开豆档云版。</p></section>
-<section class="info-section"><h2>恢复备份</h2><details class="merge-rules"><summary>合并规则</summary><p>已有数据保留；同编号但内容不同的豆档另存为副本。</p></details><label class="backup-picker"><input id="backup-file" type="file" accept=".json,application/json"><span>选择备份文件</span></label><div id="import-preview" hidden><p id="import-summary"></p><div class="action-row"><button id="backup-confirm" class="primary" type="button">确认合并导入</button><button id="backup-cancel" type="button">取消</button></div></div></section>
+<section class="info-section"><h2>恢复备份</h2><details class="merge-rules"><summary>合并规则</summary><p>已有数据保留；同编号同内容直接跳过，内容有冲突时列出并跳过。</p></details><label class="backup-picker"><input id="backup-file" type="file" accept=".json,application/json"><span>选择备份文件</span></label><div id="import-preview" hidden><p id="import-summary"></p><div class="action-row"><button id="backup-confirm" class="primary" type="button">确认合并导入</button><button id="backup-cancel" type="button">取消</button></div></div></section>
 <p id="data-feedback" class="feedback" role="status"></p>
 
 </section>
@@ -291,10 +291,10 @@
 <div class="dialog-actions"><button id="deleted-editor-back" type="button" autofocus>返回豆库</button><button id="save-as-new" class="primary" type="submit" form="entry">另存为新豆档</button></div>
 </dialog>
 <dialog id="delete-bean" aria-labelledby="delete-bean-title" aria-describedby="delete-bean-message">
-<h2 id="delete-bean-title">删除豆档？</h2>
+<h2 id="delete-bean-title">管理这包豆</h2>
 <p id="delete-bean-message"></p>
 <p id="delete-bean-error" role="status"></p>
-<div class="dialog-actions"><button id="cancel-delete-bean" type="button" autofocus>取消</button><button id="confirm-delete-bean" class="danger-button" type="button">确认删除</button></div>
+<div class="dialog-actions"><button id="cancel-delete-bean" type="button" autofocus>取消</button><button id="archive-bean" class="primary" type="button">归档豆档</button><button id="confirm-delete-bean" class="danger-button" type="button">永久删除</button></div>
 </dialog>
 <dialog id="discard-confirm" aria-labelledby="discard-title">
 <h2 id="discard-title">丢弃草稿？</h2>

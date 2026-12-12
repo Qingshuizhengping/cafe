@@ -1,13 +1,13 @@
-import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=4';
+import {buildYearlyStats, readReportStream} from './core/yearly-report.mjs?v=5';
 import {fullReportMarkdown, renderReportSheet, reportDocument, reportImage} from './core/report-document.mjs?v=1';
 import {units, uid, localDate, roastAge, flavorState, unitCost, undoStock,
-  saveTasting, deleteTasting, consumptionEvents, summarizeConsumption, readBackup, mergeBackup, validateRecords} from './core/journal.mjs?v=10';
+  saveTasting, deleteTasting, consumptionEvents, summarizeConsumption, readBackup, planBackupMerge, validateRecords} from './core/journal.mjs?v=11';
 import {validateRecipes, validateStages} from './core/recipes.mjs?v=8';
 import {waterForDose, rescaleStages, referenceTimeline, pourRate} from './core/brewing.mjs?v=1';
-import {OPCODE, buildFrame, decodeFrame, resampleSamples, flowFromSamples, pourToWater,
-  formatRatio, formatGrams, formatDuration} from './core/scale.mjs?v=2';
+import {OPCODE, buildFrame, decodeFrame, resampleSamples, flowFromSamples, pourToWater, measuredWater, reachedWaterStage,
+  formatRatio, formatGrams, formatDuration} from './core/scale.mjs?v=3';
 import {webBluetoothAvailable, requestBasic3Scale} from './core/scale-ble.mjs?v=2';
-import {connectBridge, bridgeAvailable} from './core/scale-bridge.mjs?v=3';
+import {connectBridge, bridgeAvailable} from './core/scale-bridge.mjs?v=4';
 import {normalizeComponents} from './core/recognition.mjs';
 
 const $ = id => document.getElementById(id);
@@ -294,6 +294,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
         $('tasting-dialog').close();
         if (context.brew) {
           session = undefined;
+          clearScaleSession();
           try { saveSession(); } catch {}
           renderTimer();
         }
@@ -310,8 +311,9 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const all = consumptionEvents(records);
     const events = all.filter(event => event.at >= cutoff && event.at <= Date.now());
     const {consumedWeight, consumptionCost, unpricedConsumptionCount} = summarizeConsumption(events);
-    const stock = records.reduce((sum, record) => sum + units(record.values.remaining), 0) / 100;
-    const stockValue = records.reduce((sum, record) => sum + Number(record.values.remaining) * (unitCost(record.values) ?? 0), 0);
+    const activeRecords = records.filter(record => !record.archivedAt);
+    const stock = activeRecords.reduce((sum, record) => sum + units(record.values.remaining), 0) / 100;
+    const stockValue = activeRecords.reduce((sum, record) => sum + Number(record.values.remaining) * (unitCost(record.values) ?? 0), 0);
     const recent = all.filter(event => event.at >= Date.now() - 30 * 86400000 && event.at <= Date.now());
     const observedDays = recent.length ? Math.max(1, Math.min(30, Math.ceil((Date.now() - Math.min(...recent.map(event => event.at))) / 86400000))) : 0;
     const daily = observedDays ? recent.reduce((sum, event) => sum + event.grams, 0) / observedDays : 0;
@@ -478,7 +480,8 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
       const incoming = readBackup(text);
       const importedRecipes = validateRecipes(JSON.parse(text).recipes ?? []);
       pendingImport = {records: incoming, recipes: importedRecipes};
-      $('import-summary').textContent = '已校验 ' + incoming.length + ' 份豆档、' + incoming.reduce((sum, record) => sum + record.tastings.length, 0) + ' 次品鉴和 ' + importedRecipes.length + ' 个方案。';
+      const plan = planBackupMerge(getRecords(), incoming);
+      $('import-summary').textContent = '新增 ' + plan.additions + ' 包，跳过相同 ' + plan.unchanged + ' 包；可导入方案 ' + importedRecipes.length + ' 个。' + conflictSummary(plan.conflicts);
       $('import-preview').hidden = false;
     } catch (error) {
       if (read === backupRead) $('data-feedback').textContent = error.message;
@@ -494,30 +497,41 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     if (!pendingImport) return;
     const imported = pendingImport;
     $('backup-file').disabled = $('backup-cancel').disabled = true;
+    let result;
     try {
-      await importLocal(imported);
+      result = await importLocal(imported);
     } finally {
       $('backup-file').disabled = $('backup-cancel').disabled = false;
     }
     pendingImport = undefined;
     $('import-preview').hidden = true;
     $('backup-file').value = '';
-    $('data-feedback').textContent = '备份已合并导入，豆档与品鉴可在豆库中查看。';
+    $('data-feedback').textContent = '新增 ' + result.additions + ' 包豆、' + result.recipes + ' 个方案。' + conflictSummary(result.conflicts);
     updateRecipeOptions();
   });
+
+  function conflictSummary(conflicts) {
+    if (!conflicts.length) return '';
+    const names = conflicts.slice(0, 4).map(record => '「' + record.name + '」').join('、');
+    return ' 跳过 ' + conflicts.length + ' 包同编号的不同版本：' + names + (conflicts.length > 4 ? '等' : '') + '。当前记录不变，原备份仍可保留。';
+  }
 
   async function importLocal(imported) {
     const incomingRecords = validateRecords(imported.records);
     const incomingRecipes = validateRecipes(imported.recipes);
+    let result;
     await changeData(current => {
       const existingRecipes = validateRecipes(current.recipes);
       const merged = mergeRecipes(existingRecipes, incomingRecipes);
+      const plan = planBackupMerge(current.records, incomingRecords);
+      result = {additions: plan.additions, conflicts: plan.conflicts, recipes: merged.length - existingRecipes.length};
       return {
-        records: mergeBackup(current.records, incomingRecords),
+        records: plan.records,
         recipes: merged.length === existingRecipes.length ? current.recipes : merged,
       };
     });
     refreshRecipes();
+    return result;
   }
 
   // Brewing uses elapsed wall-clock time so background tabs do not slow the timer.
@@ -632,7 +646,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const value = session?.beanId ?? $('brew-bean').value;
     $('brew-bean').replaceChildren(new Option('请选择咖啡豆', ''));
     for (const record of getRecords()) {
-      if (Number(record.values.remaining) > 0 || record.id === value) $('brew-bean').append(new Option(record.values.name + ' · ' + grams(record.values.remaining), record.id));
+      if ((!record.archivedAt && Number(record.values.remaining) > 0) || record.id === value) $('brew-bean').append(new Option(record.values.name + ' · ' + grams(record.values.remaining), record.id));
     }
     if ([...$('brew-bean').options].some(option => option.value === value)) $('brew-bean').value = value;
   }
@@ -657,7 +671,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
 
   function scaleReading(reading) {
     if (!Number.isFinite(reading?.grams)) return;
-    if (!scale.connected) { scale.connected = true; $('brew-scale-zero').disabled = false; }
+    if (!reading.demo && !scale.connected) { scale.connected = true; $('brew-scale-zero').disabled = false; }
     scale.grams = reading.grams;
     scale.flow = Number(reading.flow) || 0;
     scale.at = reading.at ?? Date.now();
@@ -665,11 +679,12 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     const net = Math.max(0, reading.grams - scale.base);
     if (!session && scale.dose === null && net >= 1) scale.dose = net;
     const started = Boolean(session?.startedAt) || Boolean(scale.demo);
-    if (started && scale.t0 == null) { scale.t0 = scale.at; scale.dose = scale.dose ?? net; }
+    if (started && scale.t0 == null) scale.t0 = scale.at;
     const t = started && scale.t0 != null ? scale.at - scale.t0 : 0;
     if (started) {
       const last = scale.samples.at(-1);
-      if (!last || t - last.t >= 80) scale.samples.push({t, g: Math.max(0, net - (scale.dose ?? 0))});
+      const waterOnly = measuredWater(net, Number(session?.dose ?? scale.dose));
+      if (waterOnly != null && (!last || t - last.t >= 80)) scale.samples.push({t, g: waterOnly});
       if (scale.samples.length > 3600) scale.samples.splice(0, scale.samples.length - 3600);
       advanceStages();
     }
@@ -679,22 +694,21 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
   // 实测注水量够了就自动推进分段，不用再盯秒表
   function advanceStages() {
     if (!session) return;
-    const water = pourToWater(scale.dose ?? Number(session.dose), session.water, scale.samples.at(-1)?.g ?? 0);
+    const water = pourToWater(Number(session.dose), session.water, scale.samples.at(-1)?.g ?? null);
     if (!water || water.pouredWater == null) return;
-    const index = session.stages.findIndex(stage => water.pouredWater < stage.water);
-    const reached = index < 0 ? session.stages.length - 1 : index;
+    const reached = reachedWaterStage(session.stages, water.pouredWater);
     if (reached > scale.lastStage) {
       scale.lastStage = reached;
       $('brew-announcement').textContent = '实测注水已到第 ' + (reached + 1) + ' 段目标 ' + grams(session.stages[reached].water);
-      navigator.vibrate?.(index < 0 ? 160 : 80);
+      navigator.vibrate?.(reached === session.stages.length - 1 ? 160 : 80);
     }
   }
 
   function scaleStats() {
     const net = scale.grams != null && scale.base != null ? Math.max(0, scale.grams - scale.base) : 0;
-    const poured = scale.samples.at(-1)?.g ?? (session && scale.dose != null ? Math.max(0, net - scale.dose) : null);
-    const dose = scale.dose ?? (session ? Number(session.dose) : null);
-    return {...pourToWater(dose, session?.water ?? Number($('brew-water').value), poured ?? 0), net, actualDose: scale.dose};
+    const dose = session ? Number(session.dose) : scale.dose;
+    const poured = scale.samples.at(-1)?.g ?? (session && scale.connected ? measuredWater(net, dose) : null);
+    return {...pourToWater(dose, session?.water ?? Number($('brew-water').value), poured), net, actualDose: scale.dose};
   }
 
   function renderScale() {
@@ -799,6 +813,9 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     scale.samples = [];
     scale.lastStage = -1;
     scale.connected = false;
+    scale.demo = false;
+    scale.dose = null;
+    scale.base = null;
     scaleStatus(kind === 'bridge' ? '正在连接中继…' : '选择这台秤…');
     try {
       if (kind === 'bridge') {
@@ -868,18 +885,22 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     if (!session && form.nextElementSibling !== panel) form.after(panel);
     panel.classList.toggle('is-active', Boolean(session));
     $('brew-finish').disabled = !session;
+    $('brew-chart-demo').disabled = Boolean(session);
     for (const control of $('brew-form').querySelectorAll('input,select,button')) control.disabled = Boolean(session);
     if (!session) numberStages();
     renderScale();
   }
 
+  function clearScaleSession() {
+    scale.samples = []; scale.t0 = null; scale.lastStage = -1;
+    scale.dose = null; scale.demo = false; scale.base = null; scale.zeroed = false;
+  }
+
   function resetTimer() {
     const previous = session;
     session = undefined;
-    scale.samples = [];
-    scale.t0 = null;
-    scale.lastStage = -1;
     try { saveSession(); } catch { session = previous; throw new Error('无法重置计时，请检查储存权限。'); }
+    clearScaleSession();
     renderTimer();
   }
 
@@ -891,11 +912,14 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
       else {
         const data = brewParams();
         const bean = getRecords().find(record => record.id === data.beanId);
-        if (!bean || units(data.dose) > units(bean.values.remaining)) throw new Error('请选择余量足够的咖啡豆。');
+        if (!bean || bean.archivedAt) throw new Error('请选择未归档的咖啡豆。');
         // 秤上已经倒了粉的话，用实测粉重当作这一杯的基准
         const net = scale.grams != null && scale.base != null ? Math.max(0, scale.grams - scale.base) : 0;
-        const measured = net >= 1 ? Math.round(net * 10) / 10 : null;
-        if (measured) { data.dose = measured; scale.dose = measured; scale.base = scale.grams - measured; }
+        const measured = scale.connected && !scale.demo && net >= 1 ? Math.round(net * 10) / 10 : null;
+        if (units(measured ?? data.dose) > units(bean.values.remaining)) throw new Error('请选择余量足够的咖啡豆。');
+        scale.demo = false;
+        scale.dose = measured;
+        if (measured != null) data.dose = measured;
         session = {...data, noteId: uid(), elapsed: 0, startedAt: Date.now()};
         scale.samples = [];
         scale.t0 = null;
@@ -922,6 +946,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
       measuredDose: stats.actualDose ?? null, measuredWater: stats.pouredWater ?? null});
   });
   function openBrewFor(beanId) {
+    if (getRecords().find(record => record.id === beanId)?.archivedAt) return '请先从已归档列表恢复这包豆。';
     if (session && session.beanId !== beanId) return '有一杯冲煮尚未结束，请完成或重置后再换豆。';
     show('brewing');
     $('brew-bean').value = beanId;
@@ -983,7 +1008,8 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
   $('brew-legend-flow').onclick = () => { scale.series.flow = !scale.series.flow; drawChart(); };
   $('brew-chart-expand').onclick = () => { scale.expanded = !scale.expanded; drawChart(); };
   $('brew-chart-demo').onclick = () => {
-    // 示例曲线：按 0.2 s 节拍喂一遍，跟真秤的路径完全一样
+    // 示例读数不参与真实计量，也不会把连接状态设为已连秤。
+    if (session || scale.connected) return;
     scale.demo = true;
     scale.samples = [];
     scale.t0 = null;
@@ -992,10 +1018,11 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     scale.dose = Number($('brew-dose').value) || 15;
     let index = 0;
     const tick = () => {
-      if (!scale.demo || index >= demoSeries.length) { scale.demo = false; return; }
+      if (!scale.demo) return;
+      if (index >= demoSeries.length) { scale.demo = false; scale.grams = null; scale.dose = null; scale.base = null; renderScale(); return; }
       const point = demoSeries[index];
       index += 1;
-      scaleReading({grams: scale.dose + point.g, flow: 4, at: Date.now() - (demoSeries.at(-1).t - point.t)});
+      scaleReading({grams: scale.dose + point.g, flow: 4, demo:true, at: Date.now() - (demoSeries.at(-1).t - point.t)});
       setTimeout(tick, 12);
     };
     scaleStatus('这是示例曲线，连上秤后会自动换成实测数据');
@@ -1015,7 +1042,7 @@ export function createWorkspace({getRecords, getRecipes, mutate, changeData, ses
     scale.samples = [];
     scale.lastStage = -1;
     scale.zeroed = true;
-    scale.link?.write?.(0x00, []).catch?.(() => {});
+    // One software tare. Do not issue a second, asynchronous hardware tare.
     scaleStatus('已清零，倒粉后开始计时');
     renderScale();
   };

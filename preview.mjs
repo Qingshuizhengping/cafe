@@ -1,7 +1,7 @@
-import {recordStock, flavorState, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=10';
+import {recordStock, flavorState, flavorWindow, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=11';
 import {todayBrew} from './core/today-brew.mjs';
-import {createWorkspace} from './workspace.mjs?v=18';
-import {createAccountStorage} from './account.mjs?v=8';
+import {createWorkspace} from './workspace.mjs?v=19';
+import {createAccountStorage} from './account.mjs?v=9';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {attachDockMotion} from './core/dock-motion.mjs';
 import {normalizeComponents} from './core/recognition.mjs';
@@ -417,7 +417,7 @@ function beanActionRow(card, controls, record, index) {
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'danger-button';
-  remove.textContent = '删除';
+  remove.textContent = '管理';
   const actionName = document.createElement('div');
   actionName.className = 'bean-action-name';
   actionName.textContent = record.values.name;
@@ -429,10 +429,10 @@ function beanActionRow(card, controls, record, index) {
   actionHeader.className = 'bean-action-header';
   actionHeader.append(actionName, dismiss);
   pin.setAttribute('aria-label', pin.textContent + ' · ' + record.values.name);
-  remove.setAttribute('aria-label', '删除 · ' + record.values.name);
+  remove.setAttribute('aria-label', '归档或删除 · ' + record.values.name);
   const actionButtons = document.createElement('div');
   actionButtons.className = 'bean-action-buttons';
-  const undo = record.undoDeduction ? document.createElement('button') : null;
+  const undo = !record.archivedAt && record.undoDeduction ? document.createElement('button') : null;
   if (undo) {
     undo.type = 'button';
     undo.className = 'bean-undo';
@@ -492,7 +492,10 @@ function beanActionRow(card, controls, record, index) {
   };
   remove.onclick = () => {
     beanToDelete = record;
-    $('delete-bean-message').textContent = '删除「' + record.values.name + '」及其照片、品鉴、库存历史和未保存草稿？';
+    $('delete-bean-message').textContent = '归档会保留「' + record.values.name + '」的照片、品鉴和消耗历史，但不参与当前库存与推荐。永久删除会一并删除历史、照片和草稿，不可撤销。';
+    $('archive-bean').textContent = record.archivedAt ? '恢复到豆库' : '归档豆档';
+    $('confirm-delete-bean').textContent = '永久删除';
+    $('confirm-delete-bean').dataset.confirm = '';
     $('delete-bean-error').textContent = '';
     $('delete-bean').showModal();
   };
@@ -550,10 +553,39 @@ function beanActionRow(card, controls, record, index) {
 }
 
 $('cancel-delete-bean').onclick = () => $('delete-bean').close();
+$('archive-bean').onclick = async () => {
+  const record = beanToDelete;
+  const submit = $('archive-bean');
+  const remove = $('confirm-delete-bean');
+  if (!record || submit.disabled) return;
+  submit.disabled = remove.disabled = true;
+  try {
+    await updateRecords(current => {
+      if (!current.some(bean => bean.id === record.id)) throw new Error('这包豆已被删除。');
+      return current.map(bean => {
+        if (bean.id !== record.id) return bean;
+        const {archivedAt, ...rest} = bean;
+        return record.archivedAt ? rest : {...rest, archivedAt: Date.now(), undoDeduction: null};
+      });
+    });
+    $('delete-bean').close();
+    renderLibrary();
+    $('library-title').focus({preventScroll: true});
+    $('library-status').textContent = (record.archivedAt ? '已恢复 ' : '已归档 ') + record.values.name;
+  } catch (error) {
+    $('delete-bean-error').textContent = error.message;
+  } finally { submit.disabled = remove.disabled = false; }
+};
 $('confirm-delete-bean').onclick = async () => {
   const submit = $('confirm-delete-bean');
   if (submit.disabled || !beanToDelete) return;
-  submit.disabled = true;
+  if (submit.dataset.confirm !== 'yes') {
+    submit.dataset.confirm = 'yes';
+    submit.textContent = '确认永久删除';
+    $('delete-bean-error').textContent = '再次点击才会删除。这包豆的历史也会从统计中移除。';
+    return;
+  }
+  submit.disabled = $('archive-bean').disabled = true;
   const record = beanToDelete;
   try {
     await updateRecords(current => current.filter(bean => bean.id !== record.id));
@@ -565,7 +597,7 @@ $('confirm-delete-bean').onclick = async () => {
   } catch {
     $('delete-bean-error').textContent = '删除失败，请重试。';
   } finally {
-    submit.disabled = false;
+    submit.disabled = $('archive-bean').disabled = false;
   }
 };
 
@@ -620,8 +652,9 @@ setInterval(refreshTodayIfDateChanged, 60000);
 function renderLibrary(announceResults = false) {
   if (!announceResults) renderTodayBrew();
   closeBeanActions = undefined;
-  $('count').textContent = String(records.length);
-  const stockTotal = records.reduce((total, {values}) => {
+  const activeRecords = records.filter(record => !record.archivedAt);
+  $('count').textContent = String(activeRecords.length);
+  const stockTotal = activeRecords.reduce((total, {values}) => {
     const remaining = hundredths(values.remaining);
     return Number.isFinite(remaining) && remaining > 0 ? total + remaining : total;
   }, 0);
@@ -641,9 +674,9 @@ function renderLibrary(announceResults = false) {
   const extraFilters = [phase, category, group].filter(Boolean).length;
   $('library-filters').querySelector('summary').textContent = '更多筛选' + (extraFilters ? ' · 已选 ' + extraFilters + ' 项' : '');
   const sort = $('library-sort').value;
-  const visibleRecords = records.filter(({values}) => {
+  const visibleRecords = records.filter(({values, archivedAt}) => {
     const available = Number(values.remaining) > 0;
-    return (!filter || available === (filter === 'available')) &&
+    return (filter === 'archived' ? Boolean(archivedAt) : !archivedAt && (!filter || available === (filter === 'available'))) &&
       (!phase || flavorState(values).key === phase) && (!category || values.category === category) &&
       (!group || values.group === group) &&
       [values.name, values.origin, values.roaster].some(value => (value ?? '').toLowerCase().includes(query));
@@ -760,7 +793,7 @@ function renderLibrary(announceResults = false) {
     deductLabel.textContent = deduct.textContent;
     deduct.replaceChildren(deductLabel);
     deduct.setAttribute('aria-label', '减豆：' + record.values.name);
-    deduct.disabled = !(Number(record.values.remaining) > 0);
+    deduct.disabled = Boolean(record.archivedAt) || !(Number(record.values.remaining) > 0);
     deduct.onclick = () => {
       deducting = record;
       $('deduct-form').reset();
@@ -821,6 +854,7 @@ $('deduct-form').addEventListener('submit', async event => {
     await updateRecords(current => {
       const record = current.find(item => item.id === id);
       if (!record) throw new Error('找不到这条记录，请刷新豆库后重试。');
+      if (record.archivedAt) throw new Error('请先恢复这包已归档的豆。');
       const available = hundredths(record.values.remaining);
       const used = hundredths(grams);
       if (!Number.isSafeInteger(available) || !Number.isSafeInteger(used) || used < 1 || used > available) {
@@ -1008,9 +1042,7 @@ form.addEventListener('submit', async event => {
     const blend = normalizeComponents(values.components);
     values.components = blend.length ? JSON.stringify(blend) : '';
   } catch (error) { $('save-status').textContent = error.message; componentGroup.open = true; components.focus(); return; }
-  const rest = values.rest === '' ? 7 : Number(values.rest);
-  const end = values.freshDays === '' ? 60 : Number(values.freshDays);
-  if (end < rest) { $('save-status').textContent = '赏味结束日须不早于养豆结束日。'; return; }
+  try { flavorWindow(values); } catch (error) { $('save-status').textContent = error.message; return; }
   if (!values.name) {
     $('save-status').textContent = '请输入咖啡豆名称。';
     $('name').focus();
@@ -1228,11 +1260,6 @@ importer = createImporter({
   importRecords: async incoming => {
     const createdAt = Date.now();
     const validated = readBackup(JSON.stringify(incoming.map(record => ({...record, createdAt}))));
-    for (const record of validated) {
-      const start = record.values.rest === '' || record.values.rest == null ? 7 : Number(record.values.rest);
-      const end = record.values.freshDays === '' || record.values.freshDays == null ? 60 : Number(record.values.freshDays);
-      if (end < start) throw new Error('「' + record.values.name + '」的赏味结束日早于养豆期，请在完整表单中核对。');
-    }
     await updateRecords(current => [...validated.filter(record => !current.some(existing => existing.id === record.id)), ...current]);
     renderLibrary(); showLibrary(true);
     return validated;

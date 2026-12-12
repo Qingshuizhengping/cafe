@@ -1,10 +1,13 @@
+import {createAccountCache} from './core/account-cache.mjs';
+
+export const MAX_ACCOUNT_BYTES = 16 * 1024 * 1024;
 const recordsKey = 'doudang-preview-records';
 const recipesKey = 'doudang-recipes-v1';
 const signalKey = 'doudang-account-updated';
 const empty = {records: [], recipes: []};
 const $ = id => document.getElementById(id);
 
-export async function createAccountStorage() {
+export async function createAccountStorage({cache = createAccountCache()} = {}) {
   const api = new URL('./api/account/', import.meta.url);
   let user = null;
   let snapshot;
@@ -12,6 +15,25 @@ export async function createAccountStorage() {
   let queue = Promise.resolve();
   let listener;
   let syncing = false;
+  let offlineSnapshot = false;
+  const generation = () => {
+    try { return localStorage.getItem(signalKey); } catch { return null; }
+  };
+  const sessionGeneration = generation();
+  let invalidated = false;
+  function cacheCurrent() {
+    if (!user || !snapshot || offlineSnapshot || invalidated) return;
+    void cache.save({user, snapshot, generation:sessionGeneration}, () =>
+      !invalidated && generation() === sessionGeneration).catch(() => {});
+  }
+  async function invalidate(notify = false) {
+    invalidated = true;
+    snapshot = undefined;
+    if (notify) {
+      try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch {}
+    }
+    try { await cache.clear(); } catch {}
+  }
 
   async function request(path, {method = 'GET', body, match, timeout = 15000} = {}) {
     let response;
@@ -19,10 +41,14 @@ export async function createAccountStorage() {
     if (user) headers['X-Cafe-Account'] = user.id;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (match !== undefined) headers['If-None-Match'] = '"' + match + '"';
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    if (path === 'data' && method === 'PUT' && new Blob([payload]).size > MAX_ACCOUNT_BYTES) {
+      throw Object.assign(new Error('合并后的账号资料超过 16 MiB，本次没有写入。请减少备份或豆袋照片后再试。'), {status: 413});
+    }
     try {
       response = await fetch(new URL(path, api), {
         method, headers, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
-        signal: AbortSignal.timeout(timeout), body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout), body: payload,
       });
     } catch {
       throw Object.assign(new Error('无法确认服务器是否收到修改，请核对后重试。'), {network: true});
@@ -62,25 +88,32 @@ export async function createAccountStorage() {
 
   function status(message) {
     $('account-status').textContent = message;
-    $('account-open').textContent = user ? (reachable && snapshot ? '已登录' : '同步待重试') : '账号';
-    $('account-mode').textContent = user ? '账号 · ' + user.name : '本机模式';
+    $('account-open').textContent = user ? (offlineSnapshot ? '离线只读' : reachable && snapshot ? '已登录' : '同步待重试') : '账号';
+    $('account-mode').textContent = user ? '账号 · ' + user.name + (offlineSnapshot ? ' · 离线只读' : '') : '本机模式';
   }
 
   function adopt(next) {
-    if (!next || (snapshot && next.revision <= snapshot.revision)) return;
+    if (invalidated || !next || (snapshot && next.revision < snapshot.revision)) return;
+    const changed = snapshot?.revision !== next.revision;
     snapshot = next;
-    listener?.(next);
-  }
-
-  function notifySession() {
-    try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch {}
+    if (changed) listener?.(next);
+    cacheCurrent();
   }
 
   async function sync() {
-    if (syncing) return;
+    if (syncing || invalidated) return;
     syncing = true;
     try {
-      if (user) adopt(await request('data', {match: snapshot?.revision}));
+      if (user) {
+        if (offlineSnapshot) {
+          const checked = await request('session');
+          if (checked.user?.id !== user.id) { await invalidate(true); location.reload(); return; }
+          const next = await request('data'); // Reconnect always verifies and fetches the server revision.
+          offlineSnapshot = false;
+          snapshot = undefined; // The live server snapshot is authoritative after revalidation.
+          adopt(next);
+        } else adopt(await request('data', {match: snapshot?.revision}));
+      }
       else {
         const session = await request('session');
         if (session.user) { location.reload(); return; }
@@ -89,22 +122,43 @@ export async function createAccountStorage() {
       status(user ? '已同步到服务器' : '登录后可在其他设备查看同一豆库。');
     } catch (error) {
       reachable = false;
-      if (error.status === 401) { location.reload(); return; }
-      status(user ? '同步暂不可用。恢复连接后会自动更新。' : '暂时无法连接账号服务。');
+      if (error.status === 401) { await invalidate(true); location.reload(); return; }
+      status(offlineSnapshot ? '当前显示上次同步的账号资料，联网后可继续编辑。' : user ? '同步暂不可用。恢复连接后会自动更新。' : '暂时无法连接账号服务。');
     } finally { syncing = false; }
   }
 
   try {
     const session = await request('session', {timeout:4500});
     user = session.user ?? null;
-    if (user) adopt(await request('data'));
+    if (user) {
+      const next = await request('data', {timeout:4500});
+      adopt(next);
+    } else {
+      await cache.clear().catch(() => {});
+    }
     reachable = true;
-  } catch {}
-  status(user ? (snapshot ? '已同步到服务器' : '暂未读取到服务器资料。') :
+  } catch (error) {
+    if (error.status === 401) {
+      await cache.clear().catch(() => {});
+      user = null;
+    } else if (error.network || error.status >= 500) {
+      const saved = await cache.read().catch(() => undefined);
+      if (saved?.user && saved.snapshot && saved.generation === sessionGeneration &&
+          generation() === sessionGeneration && (!user || saved.user.id === user.id)) {
+        user = saved.user;
+        snapshot = saved.snapshot;
+        offlineSnapshot = true;
+      }
+    }
+  }
+  status(offlineSnapshot ? '当前显示上次同步的账号资料，联网后可继续编辑。' :
+    user ? (snapshot ? '已同步到服务器' : '暂未读取到服务器资料。') :
     (reachable ? '登录后可在其他设备查看同一豆库。' : '暂时无法连接账号服务。'));
 
   function change(transform) {
     const run = async () => {
+      if (invalidated) throw new Error('账号已切换，请重新打开豆档。');
+      if (offlineSnapshot) throw new Error('账号资料当前为离线只读，联网同步后再保存。');
       if (!user) {
         const before = localData();
         const next = transform(before);
@@ -127,6 +181,7 @@ export async function createAccountStorage() {
         status('已同步到服务器');
         return snapshot;
       } catch (error) {
+        if (error.status === 401) { await invalidate(true); location.reload(); throw error; }
         if (error.status === 409) {
           try { adopt(await request('data')); } catch {}
         }
@@ -144,7 +199,7 @@ export async function createAccountStorage() {
   function connect(onData) {
     listener = onData;
     window.addEventListener('storage', event => {
-      if (event.key === signalKey) { location.reload(); return; }
+      if (event.key === signalKey) { invalidated = true; location.reload(); return; }
       if (!user && [recordsKey, recipesKey].includes(event.key)) {
         try { onData(localData()); } catch { status('暂时无法读取本机资料。'); }
       }
@@ -176,7 +231,7 @@ export async function createAccountStorage() {
       $('account-password-label').textContent = passwordMode ? '当前密码' : '密码';
       $('account-submit').textContent = {login:'登录', register:'注册并登录', password:'保存新密码'}[mode];
       $('account-switch').textContent = {login:'创建账号', register:'已有账号，去登录', password:'返回账号'}[mode];
-      $('account-local-import').hidden = !user || !importLocal;
+      $('account-local-import').hidden = !user || !importLocal || offlineSnapshot;
     }
     function setMode(next) {
       mode = next;
@@ -212,18 +267,18 @@ export async function createAccountStorage() {
         await request(mode, {method:'POST',body:{
           name:$('account-name').value, password:$('account-password').value, newPassword:$('account-new').value,
         }});
-        notifySession();
+        await invalidate(true);
         location.reload();
       });
     };
     $('account-logout').onclick = () => perform($('account-logout'), async () => {
       await request('logout', {method:'POST'});
-      notifySession();
+      await invalidate(true);
       location.reload();
     });
     $('account-local-import').onclick = () => perform($('account-local-import'), async () => {
-      await importLocal(localData());
-      $('account-feedback').textContent = '本机资料已合并到账号。重复导入会跳过相同资料。';
+      const result = await importLocal(localData());
+      $('account-feedback').textContent = result?.conflicts?.length ? '已导入不冲突的资料；跳过 ' + result.conflicts.length + ' 包同编号的不同版本，账号原记录不变。' : '本机资料已合并到账号。重复导入会跳过相同资料。';
     });
     draw();
   }

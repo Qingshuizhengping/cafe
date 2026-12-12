@@ -1,15 +1,14 @@
-import {flavorState, roastAge, units} from './journal.mjs?v=10';
+import {flavorState, flavorWindow, roastAge, units} from './journal.mjs?v=11';
 
 export function todayBrew(records, now = new Date()) {
   const ready = [];
   for (const record of records) {
+    if (record.archivedAt) continue;
     const {values} = record;
     const remaining = units(values.remaining);
     if (!Number.isFinite(remaining) || remaining <= 0 || flavorState(values, now).key !== 'ready') continue;
     const age = roastAge(values.roastDate, now);
-    const start = values.rest === '' || values.rest == null ? 7 : Number(values.rest);
-    const end = values.freshDays === '' || values.freshDays == null ? 60 : Number(values.freshDays);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start) continue;
+    const {start, end} = flavorWindow(values);
     const since = age - start;
     const left = end - age;
     ready.push({record, remaining, since, left, fresh: since >= 0 && since < 3, low: remaining <= 2500});

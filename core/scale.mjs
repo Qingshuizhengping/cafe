@@ -151,11 +151,12 @@ export function flowFromSamples(samples, windowMs = 1200) {
   return denominator > 0 ? Math.round((numerator / denominator) * 1000 * 100) / 100 : 0;
 }
 
-export function pourToWater(dose, water, net = 0) {
+export function pourToWater(dose, water, waterOnly = null) {
   const powder = Number(dose);
   const total = Number(water);
   const ratio = powder > 0 && total > 0 ? total / powder : null;
-  const pouredWater = powder > 0 && Number(net) > 0 ? Number(net) + powder : null;
+  // Callers pass the measured water after subtracting the coffee dose once.
+  const pouredWater = waterOnly != null && Number.isFinite(Number(waterOnly)) && Number(waterOnly) >= 0 ? Number(waterOnly) : null;
   const liveRatio = pouredWater ? pouredWater / powder : null;
   const progress = total > 0 && pouredWater != null ? Math.min(1, pouredWater / total) : 0;
   return {
@@ -167,13 +168,28 @@ export function pourToWater(dose, water, net = 0) {
   };
 }
 
+export function measuredWater(taredGrams, dose) {
+  if (!Number.isFinite(taredGrams) || !Number.isFinite(dose) || dose <= 0) return null;
+  return Math.max(0, taredGrams - dose);
+}
+
+export function reachedWaterStage(stages, actualWater) {
+  if (actualWater == null) return -1;
+  let reached = -1;
+  for (const [index, stage] of stages.entries()) {
+    if (actualWater < stage.water) break;
+    reached = index;
+  }
+  return reached;
+}
+
 export function formatRatio(value) {
   const ratio = Number(value);
   return Number.isFinite(ratio) && ratio > 0 ? '1:' + ratio.toFixed(1) : '—';
 }
 
 export function formatGrams(value, digits = 1) {
-  const gram = Number(value);
+  const gram = value == null ? NaN : Number(value);
   return Number.isFinite(gram) ? gram.toFixed(digits) : '—';
 }
 

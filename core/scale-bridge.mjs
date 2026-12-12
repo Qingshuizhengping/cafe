@@ -19,7 +19,7 @@ export function bridgeAvailable(location = globalThis.location) {
 
 function openSocket(role, {url, onMessage, onReady, onClose} = {}) {
   const endpoint = url ?? bridgeUrl();
-  const socket = new WebSocket(`${endpoint}?role=${role}`, {withCredentials: true});
+  const socket = new WebSocket(`${endpoint}?role=${role}`);
   let closed = false;
   const fail = () => { if (!closed) { closed = true; onClose?.(new Error(role === 'pusher' ? '中继连接失败。' : '中继连接失败，请确认已登录并且服务端开了中继。')); } };
   socket.addEventListener('open', () => onReady?.(socket));

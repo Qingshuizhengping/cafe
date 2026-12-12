@@ -44,8 +44,12 @@ async function readJson(request, limit) {
   catch { throw fail(400, '无法读取请求内容。'); }
 }
 
-function checkedData(body) {
-  const records = validateRecords(body.records);
+function checkedData(body, previous) {
+  const byId = new Map(previous.records.map(record => [record.id, record.values]));
+  const records = validateRecords(body.records, {allowLegacyWindow: (id, values) => {
+    const prior = byId.get(id);
+    return prior && ['rest','freshDays'].every(key => String(prior[key] ?? '') === String(values[key] ?? ''));
+  }});
   for (const [index, record] of records.entries()) {
     const undo = body.records[index].undoDeduction;
     if (undo && typeof undo.token === 'string' && undo.token.length <= 100 &&
@@ -218,7 +222,7 @@ export function createAccountServer({databasePath, origin, trustLoopbackProxy = 
             return send(200, {revision: current.revision, ...JSON.parse(current.data)});
           }
           let data;
-          try { data = checkedData(body); }
+          try { data = checkedData(body, JSON.parse(snapshot.get(user.id).data)); }
           catch (error) { throw fail(400, error.message); }
           if (Buffer.byteLength(data) > maxData) throw fail(413, '资料超过 16 MB 的同步上限。');
           saveSnapshot(user.id, body, data);

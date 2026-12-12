@@ -50,6 +50,14 @@ test('accounts isolate data, sync without overwriting newer versions, and revoke
   assert.deepEqual((await (await call('data',{session:bob})).json()).records, []);
   assert.equal((await call('data',{session:bob,headers:{'X-Cafe-Account':alice.id}})).status, 401);
 
+  const invalid = {...update.records[0],values:{...update.records[0].values,rest:'14',freshDays:'7'}};
+  assert.equal((await write(alice,{...update, revision:1, mutation:randomUUID(), records:[invalid]})).status,400);
+  const archivedAt = Date.now();
+  const archived = await write(alice,{...update, revision:1, mutation:randomUUID(), records:[{...update.records[0],archivedAt}]});
+  assert.equal(archived.status,200);
+  assert.equal((await archived.json()).records[0].archivedAt,archivedAt);
+  assert.equal((await (await call('data',{session:alice})).json()).records[0].archivedAt,archivedAt);
+
   const changed = await call('password',{method:'POST',session:alice,body:{password,newPassword:'different test password'}});
   assert.equal(changed.status, 200);
   assert.equal((await call('data',{session:secondDevice})).status, 401);

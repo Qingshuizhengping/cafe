@@ -94,29 +94,34 @@ test('full backups round trip records and merge twice without duplication', () =
   assert.equal(units(first[0].values.remaining), 18201);
 });
 
-test('backup conflicts preserve both records, repeated import does not multiply copies', () => {
+test('backup conflicts preserve the active record without counting a duplicate', () => {
   const incoming = readBackup(JSON.stringify([bean()]));
   const changed = {...bean(), values:{...bean().values, remaining:'50'}};
   const merged = mergeBackup([changed], incoming);
-  assert.equal(merged.length, 2);
+  assert.equal(merged.length, 1);
   assert.equal(merged[0].values.remaining, '50');
-  assert.equal(merged[1].values.remaining, '200.03');
-  assert.equal(mergeBackup(merged, incoming).length, 2);
+  assert.equal(mergeBackup(merged, incoming).length, 1);
 });
 
-test('restore keeps extension fields and does not lose a valid backup to an invalid local record', () => {
+test('a conflicting incoming backup never overwrites an invalid legacy record', () => {
   const local = {...bean(), values: {...bean().values, remaining: '999'}};
   const source = {...bean(), values: {...bean().values, freshDays: '36501', extension: {notes: ['test'], lot: 6}}};
   const incoming = readBackup(JSON.stringify([source]));
-  const merged = mergeBackup([local], incoming);
-  assert.equal(merged[0], local);
-  assert.notEqual(merged[1].id, local.id);
-  assert.deepEqual(merged[1].values.extension, source.values.extension);
-  assert.equal(merged[1].values.freshDays, '36501');
+  assert.deepEqual(mergeBackup([local], incoming), [local]);
+  assert.deepEqual(mergeBackup([], incoming)[0].values.extension, source.values.extension);
+});
 
-  source.values.extension = {lot: 6, notes: ['test']};
-  assert.equal(mergeBackup(merged, readBackup(JSON.stringify([source]))).length, 2);
-  assert.equal(mergeBackup([bean()], incoming).length, 2);
+test('v1 validation rejects a contradictory flavor window but displays legacy bags safely', () => {
+  const invalid = {...bean(), values:{...bean().values, roastDate:'2026-11-06',rest:'14',freshDays:'7'}};
+  assert.throws(() => readBackup(JSON.stringify([invalid])), /赏味结束日/);
+  assert.equal(flavorState(invalid.values, new Date('2026-11-22T12:00:00+08:00')).key, 'unknown');
+});
+
+test('archiving preserves tasting and consumption in the backup', () => {
+  const saved = {...saveTasting(bean(), note(), null), archivedAt:Date.now()};
+  const restored = readBackup(JSON.stringify([saved]))[0];
+  assert.equal(restored.archivedAt,saved.archivedAt);
+  assert.equal(consumptionEvents([restored]).length,1);
 });
 
 test('invalid backup versions, inventory, unsafe images and broken note links are rejected', () => {

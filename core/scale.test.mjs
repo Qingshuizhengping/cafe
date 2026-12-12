@@ -89,12 +89,14 @@ test('滑动窗口斜率给出稳定流速', () => {
 
 test('注水量/粉水比换算：粉重从秤上扣回', () => {
   const stats = pourToWater(20, 340, 322.2);
-  assert.equal(stats.pouredWater, 342.2);
+  assert.equal(stats.pouredWater, 322.2);
   assert.equal(stats.ratio, 17);
-  assert.equal(stats.liveRatio, 17.1);
-  assert.ok(Math.abs(stats.progress - 342.2 / 340) < 0.01);
+  assert.equal(stats.liveRatio, 16.1);
+  assert.equal(stats.progress, 322.2 / 340);
   assert.equal(pourToWater(0, 340, 300).ratio, null);
   assert.equal(pourToWater(20, 0).pouredWater, null);
+  assert.equal(pourToWater(16, 240, 0).pouredWater, 0);
+  assert.equal(pourToWater(16, 240, 240).liveRatio, 15);
 });
 
 test('展示格式', () => {
@@ -102,4 +104,15 @@ test('展示格式', () => {
   assert.equal(formatRatio(null), '—');
   assert.equal(formatGrams(342.24), '342.2');
   assert.equal(formatDuration(150.7), '02:30');
+});
+
+test('从去皮总重量到水重：三段在 32、96、240 g 恰好触发', async () => {
+  const {measuredWater, reachedWaterStage} = await import('./scale.mjs');
+  const stages = [{water:32}, {water:96}, {water:240}];
+  for (const [gross, water, expected] of [[16,0,-1],[47,31,-1],[48,32,0],[111,95,0],[112,96,1],[256,240,2]]) {
+    const measured = measuredWater(gross,16);
+    assert.equal(measured,water);
+    assert.equal(reachedWaterStage(stages,measured),expected);
+    assert.equal(pourToWater(16,240,measured).pouredWater,water);
+  }
 });

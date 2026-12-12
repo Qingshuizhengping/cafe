@@ -1,4 +1,4 @@
-import {consumptionEvents, localDate, summarizeConsumption, units} from './journal.mjs?v=10';
+import {consumptionEvents, localDate, summarizeConsumption, units} from './journal.mjs?v=11';
 
 function reportLabel(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
@@ -25,7 +25,8 @@ export function buildYearlyStats(records, year) {
   for (const event of consumptionHistory) {
     consumedByBean.set(event.beanId, (consumedByBean.get(event.beanId) ?? 0) + units(event.grams));
   }
-  const stockBy = key => ranked(records.map(record => record.values[key])).slice(0, 5)
+  const active = records.filter(record => !record.archivedAt);
+  const stockBy = key => ranked(active.map(record => record.values[key])).slice(0, 5)
     .map(([label, count]) => ({label, count}));
   const unknownYearCount = records.filter(record => !Number.isFinite(record.createdAt)).length;
   const preferences = key => ranked(beans.map(record => record.values[key]));
@@ -56,9 +57,9 @@ export function buildYearlyStats(records, year) {
   const rounded = n => Math.round(n * 100) / 100;
   return {
     ...consumption,
-    libraryBeanCount: records.length,
-    libraryInStockCount: records.filter(record => units(record.values.remaining) > 0).length,
-    libraryStockWeight: records.reduce((sum, record) => sum + (units(record.values.remaining) || 0), 0) / 100,
+    libraryBeanCount: active.length,
+    libraryInStockCount: active.filter(record => units(record.values.remaining) > 0).length,
+    libraryStockWeight: active.reduce((sum, record) => sum + (units(record.values.remaining) || 0), 0) / 100,
     libraryOrigins: stockBy('origin'),
     libraryRoasters: stockBy('roaster'),
     libraryProcesses: stockBy('process'),

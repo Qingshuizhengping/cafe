@@ -6,3 +6,5 @@
 brew-*.png
 verify-brew.mjs
 verify-scale.mjs
+
+/release-*/

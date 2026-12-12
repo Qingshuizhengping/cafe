@@ -114,3 +114,15 @@ test('yearly spend distinguishes missing prices, free bags and partial price cov
     assert.deepEqual([stats.pricedBeanCount, stats.totalCost, stats.avgPrice], expected);
   }
 });
+
+test('archived beans remain in the year and consumed weight but not current inventory', () => {
+  const year = 2025;
+  const at = new Date(year,5,10).getTime();
+  const archived = {id:'archive',archivedAt:at+2,createdAt:at,values:{name:'测试豆',weight:'100',remaining:'84'},
+    history:[{id:'note',at:at+1,type:'deduction',grams:16,before:100,after:84}]};
+  const stats = buildYearlyStats([archived],year);
+  assert.equal(stats.beanCount,1);
+  assert.equal(stats.consumedWeight,16);
+  assert.equal(stats.libraryBeanCount,0);
+  assert.equal(stats.libraryStockWeight,0);
+});

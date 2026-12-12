@@ -15,14 +15,25 @@ export function roastAge(value, now = new Date()) {
   return Math.round((Date.parse(localDate(now)) - day) / 86400000);
 }
 
+export function flavorWindow(values) {
+  const blank = value => value == null || String(value).trim() === '';
+  const start = blank(values.rest) ? 7 : Number(values.rest);
+  const end = blank(values.freshDays) ? 60 : Number(values.freshDays);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) {
+    throw new Error('养豆和赏味天数须为非负整数，赏味结束日不得早于养豆结束日。');
+  }
+  return {start, end};
+}
+
 export function flavorState(values, now = new Date()) {
   if (values.storage === '冷冻') return {key: 'frozen', label: '冷冻保存'};
   if (values.storage === '在途') return {key: 'transit', label: '在途'};
   const age = roastAge(values.roastDate, now);
   if (age === null) return {key: 'unknown', label: '未设置烘焙日期'};
   if (age < 0) return {key: 'unknown', label: '烘焙日期在未来'};
-  const start = values.rest === '' || values.rest == null ? 7 : Number(values.rest);
-  const end = values.freshDays === '' || values.freshDays == null ? 60 : Number(values.freshDays);
+  let window;
+  try { window = flavorWindow(values); } catch { return {key: 'unknown', label: '赏味期设置有误，请核对'}; }
+  const {start, end} = window;
   if (age < start) return {key: 'resting', label: '养豆中 · ' + (start - age) + ' 天后可饮'};
   if (age <= end) return {key: 'ready', label: '参考赏味期 · 余 ' + (end - age) + ' 天'};
   return {key: 'past', label: '已过参考赏味期'};
@@ -142,7 +153,7 @@ function numeric(value, {min = 0, max = Number.MAX_SAFE_INTEGER / 100} = {}) {
   return Number(value);
 }
 
-function validateRecord(raw) {
+function validateRecord(raw, allowLegacyWindow = () => false) {
   if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id || !raw.values) {
     throw new Error('备份中的豆档格式无效。');
   }
@@ -153,7 +164,8 @@ function validateRecord(raw) {
   numeric(values.remaining, {max: Number(values.weight)});
   if (values.price) numeric(values.price);
   if (values.components) values.components = JSON.stringify(normalizeComponents(values.components));
-  for (const key of ['rest','freshDays','rating']) if (values[key] !== '' && values[key] != null) numeric(values[key], {max: key === 'rating' ? 5 : Number.MAX_VALUE});
+  if (values.rating !== '' && values.rating != null) numeric(values.rating, {max: 5});
+  try { flavorWindow(values); } catch (error) { if (!allowLegacyWindow(raw.id, values)) throw error; }
   const history = (raw.history ?? []).map(event => {
     if (!event || !['deduction','adjustment','tasting','brew'].includes(event.type) || typeof event.id !== 'string') {
       throw new Error('备份中的库存历史无效。');
@@ -192,6 +204,7 @@ function validateRecord(raw) {
     history, tastings, ...(raw.createdAt != null ? {createdAt: numeric(raw.createdAt, {max: 8.64e15})} : {}),
     ...(raw.pinnedAt ? {pinnedAt: numeric(raw.pinnedAt)} : {}),
     ...(raw.lastDose ? {lastDose: numeric(raw.lastDose)} : {}),
+    ...(raw.archivedAt != null && raw.archivedAt !== false ? {archivedAt: numeric(raw.archivedAt, {max: 8.64e15})} : {}),
   };
 }
 
@@ -205,40 +218,38 @@ export function readBackup(text) {
   return validateRecords(list);
 }
 
-export function validateRecords(list) {
+export function validateRecords(list, {allowLegacyWindow} = {}) {
   if (!Array.isArray(list)) throw new Error('豆库格式无效。');
-  const records = list.map(validateRecord);
+  const records = list.map(record => validateRecord(record, allowLegacyWindow));
   if (new Set(records.map(record => record.id)).size !== records.length) throw new Error('备份中存在重复豆档编号。');
   return records;
 }
 
-export function mergeBackup(current, incoming) {
+export function planBackupMerge(current, incoming) {
   const fingerprint = record => {
-    const {id, undoDeduction, ...data} = record;
+    const {undoDeduction, ...data} = record;
     return JSON.stringify(data, (_, value) => value && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
-      : value);
+      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
   };
-  const normalizedFingerprint = record => {
-    try { return fingerprint(validateRecord(record)); }
-    catch { return null; } // Retain older local records even when they fail current import rules.
-  };
-  const next = [...current];
-  const byId = new Map(next.map(record => [record.id, record]));
-  let fingerprints;
+  const byId = new Map(current.map(record => [record.id, record]));
+  const additions = [];
+  const conflicts = [];
+  let unchanged = 0;
   for (const record of incoming) {
     const existing = byId.get(record.id);
-    const incomingFingerprint = fingerprint(record);
-    let added = record;
-    if (existing) {
-      if (normalizedFingerprint(existing) === incomingFingerprint) continue;
-      fingerprints ??= new Set(next.map(normalizedFingerprint));
-      if (fingerprints.has(incomingFingerprint)) continue;
-      added = {...record, id: uid()};
+    if (!existing) {
+      byId.set(record.id, record);
+      additions.push(record);
+    } else {
+      let same = false;
+      try { same = fingerprint(validateRecord(existing)) === fingerprint(record); } catch {}
+      if (same) unchanged++;
+      else conflicts.push({id: record.id, name: record.values.name});
     }
-    next.push(added);
-    byId.set(added.id, added);
-    fingerprints?.add(incomingFingerprint);
   }
-  return next;
+  return {records: additions.length ? [...current, ...additions] : current, additions: additions.length, conflicts, unchanged};
+}
+
+export function mergeBackup(current, incoming) {
+  return planBackupMerge(current, incoming).records;
 }
