@@ -1261,65 +1261,65 @@ html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
     --accent-ink:#fff;
     --gold:var(--accent);
     --gold-soft:var(--accent-soft);
-    --bg:#0b0d10;
-    --surface:#181a1d;
-    --ink:#f5f5f7;
-    --muted:#a1a7b0;
-    --rule:#343941;
-    --control-edge:#626b78;
+    --bg:#151714;
+    --surface:#21231f;
+    --ink:#f1f1eb;
+    --muted:#b2b6ac;
+    --rule:#3a3e36;
+    --control-edge:#73796f;
     --action:var(--accent);
     --action-ink:#fff;
     --action-hover:var(--accent-strong);
-    --selection:#2b3037;
+    --selection:#343831;
     --focus:#64b5ff;
     --cover:#24282d;
     --photo-edge:#ffffff1a;
 
-    --glass-top:#24282de0;
-    --glass-center:#1c2025d0;
-    --glass-base:#171a1fb8;
-    --glass-shadow:#00000050;
+    --glass-top:#2a2e28e0;
+    --glass-center:#232721d0;
+    --glass-base:#1e211db8;
+    --glass-shadow:#00000036;
     --dock-current:#64b5ff;
-    --dock-tint:#181a1fe0;
-    --dock-sheen:#ffffff14;
-    --dock-edge:#ffffff20;
-    --dock-ink:#a1a7b0;
-    --dock-selection:#10233a;
-    --ledger-surface:#20242a;
-    --tile-foot:#24282e;
-    --tile-line:#3c424b;
-    --capture-bg:#121417;
-    --capture-ink:#f5f5f7;
+    --dock-tint:#242720f5;
+    --dock-sheen:#f9fae70d;
+    --dock-edge:#e9efdf26;
+    --dock-ink:#bec2b8;
+    --dock-selection:#303b46;
+    --ledger-surface:#282c25;
+    --tile-foot:#2a2e28;
+    --tile-line:#3b4037;
+    --capture-bg:#1b1d19;
+    --capture-ink:#f1f1eb;
     --capture-action-ink:#f5f5f7;
-    --capture-muted:#9aa2ad;
-    --capture-border:#4b5563;
-    --capture-link:#d8dde5;
-    --capture-hover:#24282e;
+    --capture-muted:#aeb4a8;
+    --capture-border:#545b50;
+    --capture-link:#daddd4;
+    --capture-hover:#2a2e28;
     --capture-focus:#64b5ff;
     --plot-water:#64b5ff;
     --plot-flow:#30d158;
     --plot-label:#f5f5f7;
-    --material-card-top:#24282db8;
-    --material-card-bottom:#181a1db8;
-    --material-button-top:#34394188;
-    --material-button-bottom:#24282d88;
-    --material-button-edge:#ffffff28;
-    --material-light:#ffffff14;
-    --material-shade:#00000036;
-    --material-hair:#ffffff10;
-    --material-shadow:#00000048;
-    --material-primary-top:#1672d9;
-    --material-primary-bottom:#005fbf;
+    --material-card-top:#252822;
+    --material-card-bottom:#20231e;
+    --material-button-top:#353a31;
+    --material-button-bottom:#2b2f28;
+    --material-button-edge:#e9efdf2a;
+    --material-light:#fffce910;
+    --material-shade:#0000002b;
+    --material-hair:#e9efdf18;
+    --material-shadow:#00000036;
+    --material-primary-top:#1b6cbb;
+    --material-primary-bottom:#125b9f;
     --material-primary-ink:#fff;
     --material-primary-edge:#64b5ff66;
-    --material-control-top:#111418a8;
-    --material-control-bottom:#1d2025c0;
+    --material-control-top:#1d201b;
+    --material-control-bottom:#262923;
     --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow);
-    --glass-primary-wash:#0a84ff2b;
-    --glass-control-wash:#ffffff05;
+    --glass-primary-wash:#6ca5d818;
+    --glass-control-wash:#fffce907;
 
-    --bg-glow-a:#0a84ff10;
-    --bg-glow-b:#ffffff04;
+    --bg-glow-a:#ffffff04;
+    --bg-glow-b:#ffffff00;
   }
 }
 :root[data-theme="dark"]{
@@ -1329,65 +1329,65 @@ html[data-liquid-glass="webgl"] #new-entry .qisao-optical-surface{opacity:.72}
   --accent-ink:#fff;
   --gold:var(--accent);
   --gold-soft:var(--accent-soft);
-  --bg:#0b0d10;
-  --surface:#181a1d;
-  --ink:#f5f5f7;
-  --muted:#a1a7b0;
-  --rule:#343941;
-  --control-edge:#626b78;
+  --bg:#151714;
+  --surface:#21231f;
+  --ink:#f1f1eb;
+  --muted:#b2b6ac;
+  --rule:#3a3e36;
+  --control-edge:#73796f;
   --action:var(--accent);
   --action-ink:#fff;
   --action-hover:var(--accent-strong);
-  --selection:#2b3037;
+  --selection:#343831;
   --focus:#64b5ff;
   --cover:#24282d;
   --photo-edge:#ffffff1a;
 
-  --glass-top:#24282de0;
-  --glass-center:#1c2025d0;
-  --glass-base:#171a1fb8;
-  --glass-shadow:#00000050;
+  --glass-top:#2a2e28e0;
+  --glass-center:#232721d0;
+  --glass-base:#1e211db8;
+  --glass-shadow:#00000036;
   --dock-current:#64b5ff;
-  --dock-tint:#181a1fe0;
-  --dock-sheen:#ffffff14;
-  --dock-edge:#ffffff20;
-  --dock-ink:#a1a7b0;
-  --dock-selection:#10233a;
-  --ledger-surface:#20242a;
-  --tile-foot:#24282e;
-  --tile-line:#3c424b;
-  --capture-bg:#121417;
-  --capture-ink:#f5f5f7;
+  --dock-tint:#242720f5;
+  --dock-sheen:#f9fae70d;
+  --dock-edge:#e9efdf26;
+  --dock-ink:#bec2b8;
+  --dock-selection:#303b46;
+  --ledger-surface:#282c25;
+  --tile-foot:#2a2e28;
+  --tile-line:#3b4037;
+  --capture-bg:#1b1d19;
+  --capture-ink:#f1f1eb;
   --capture-action-ink:#f5f5f7;
-  --capture-muted:#9aa2ad;
-  --capture-border:#4b5563;
-  --capture-link:#d8dde5;
-  --capture-hover:#24282e;
+  --capture-muted:#aeb4a8;
+  --capture-border:#545b50;
+  --capture-link:#daddd4;
+  --capture-hover:#2a2e28;
   --capture-focus:#64b5ff;
   --plot-water:#64b5ff;
   --plot-flow:#30d158;
   --plot-label:#f5f5f7;
-  --material-card-top:#24282db8;
-  --material-card-bottom:#181a1db8;
-  --material-button-top:#34394188;
-  --material-button-bottom:#24282d88;
-  --material-button-edge:#ffffff28;
-  --material-light:#ffffff14;
-  --material-shade:#00000036;
-  --material-hair:#ffffff10;
-  --material-shadow:#00000048;
-  --material-primary-top:#2f96ff;
-  --material-primary-bottom:#0a84ff;
+  --material-card-top:#252822;
+  --material-card-bottom:#20231e;
+  --material-button-top:#353a31;
+  --material-button-bottom:#2b2f28;
+  --material-button-edge:#e9efdf2a;
+  --material-light:#fffce910;
+  --material-shade:#0000002b;
+  --material-hair:#e9efdf18;
+  --material-shadow:#00000036;
+  --material-primary-top:#1b6cbb;
+  --material-primary-bottom:#125b9f;
   --material-primary-ink:#fff;
   --material-primary-edge:#64b5ff66;
-  --material-control-top:#111418a8;
-  --material-control-bottom:#1d2025c0;
+  --material-control-top:#1d201b;
+  --material-control-bottom:#262923;
   --material-button-shadow:0 1px 2px var(--material-shade),0 12px 26px -14px var(--material-shadow);
-  --glass-primary-wash:#0a84ff2b;
-  --glass-control-wash:#ffffff05;
+  --glass-primary-wash:#6ca5d818;
+  --glass-control-wash:#fffce907;
 
-  --bg-glow-a:#0a84ff10;
-  --bg-glow-b:#ffffff04;
+  --bg-glow-a:#ffffff04;
+  --bg-glow-b:#ffffff00;
 }
 body{
   background:
@@ -1426,9 +1426,9 @@ body{
 /* Rim lighting is drawn once above both the refracted and CSS surfaces. */
 :root{
   /* Keep the reflection above the glass tone from corner to side. */
-  --rim-top:light-dark(#ffffffde,#ffffff8c);
-  --rim-side:light-dark(#ffffff24,#ffffff1c);
-  --rim-bottom:light-dark(#ffffffa6,#ffffff55);
+  --rim-top:light-dark(#ffffffde,#ffffff50);
+  --rim-side:light-dark(#ffffff24,#ffffff10);
+  --rim-bottom:light-dark(#ffffffa6,#ffffff2e);
   --rim-lighting:linear-gradient(180deg,
     var(--rim-top) 0%, var(--rim-top) 5%,
     color-mix(in oklab,var(--rim-top) 61%,var(--rim-side)) 15%,
@@ -1494,17 +1494,17 @@ body{
     border-image:var(--continuous-rim) 24 / var(--corner-radius,16px) stretch;
   }
   @supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
-    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.detail-numbers,
         .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
         dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel):not(:disabled){
       border-image:var(--continuous-rim) 24 / var(--corner-radius,16px) var(--corner-radius,16px)
         var(--corner-bottom-radius,16px) var(--corner-radius,16px) stretch;
     }
-    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+    :is(.primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.detail-numbers,
         .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
         dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel)::after{display:none}
     :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea,
-        .primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.bean-card,.library-count,.detail-numbers,
+        .primary,.secondary,#theme-toggle,.pwa-install,.apk-link,.detail-numbers,
         .capture,fieldset,.optional-fields,.timer-panel,.brew-scale-panel,.brew-stat,.review-panel,
         dialog:not(.pwa-guide),.pwa-banner,.pwa-guide-panel):not(:disabled){
       box-shadow:none;
@@ -1560,3 +1560,22 @@ body{
 .today-brew-fresh button small{flex:none;color:var(--muted)}
 .today-brew-fresh button:hover strong{text-decoration:underline}
 @media(forced-colors:active){.today-brew,.today-brew-fresh{border-color:CanvasText}}
+
+/* The card edge is the painted silhouette. A second, differently curved
+   highlight rim made the join to the straight sides look abrupt. */
+.bean-card:not(:disabled),.today-brew,.library-count:not(:disabled){
+  border-color:transparent;
+  border-image:none;
+  background:var(--material-card);
+  background-clip:border-box;
+}
+:is(.bean-card,.library-count):not(:disabled)::after{display:none}
+@media(prefers-reduced-transparency:reduce){
+  .bean-card,.today-brew{background:var(--surface)}
+}
+@media(prefers-contrast:more),(forced-colors:active){
+  .bean-card:not(:disabled),.today-brew,.library-count:not(:disabled){border-color:var(--rule)}
+}
+@media(forced-colors:active){
+  .bean-card:not(:disabled),.today-brew,.library-count:not(:disabled){border-color:CanvasText}
+}

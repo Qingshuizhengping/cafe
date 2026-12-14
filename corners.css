@@ -1,5 +1,5 @@
 /* Generous continuous corners for surfaces, circular ends for capsules. */
-.bean-card{--corner-radius:32px}
+:is(.bean-card,.today-brew){--corner-radius:32px;--corner-diagonal:.19}
 :is(dialog, .timer-panel, .brew-scale-panel, .capture){--corner-radius:28px}
 :is(.library-count, .backup-picker, .optional-fields, .optional-fields summary, .pwa-banner, fieldset){--corner-radius:24px}
 :is(.bean-cover, .bean-cover img, .detail-images img, .detail-numbers, .brew-chart, .bean-action-buttons button), #camera-preview{--corner-radius:20px}
@@ -12,7 +12,7 @@ progress{--corner-radius:4px}
 :where(
   button:not(.record,.text-action,.ranking-row,.bean-more,.pwa-dismiss,.pwa-guide-close,.deduct-button,.app-nav button,.brew-chart .chip),
   input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]), select, textarea,
-  dialog, fieldset, progress, .skip-link:focus, .capture, .bean-card, .bean-cover, .bean-cover img,
+  dialog, fieldset, progress, .skip-link:focus, .capture, .bean-card, .today-brew, .bean-cover, .bean-cover img,
   .optional-fields, .optional-fields summary, .ocr-conflict, .library-count,
   .review-panel, .detail-images img, .detail-numbers, .timer-panel, .backup-picker,
   #camera-preview, .import-cover, .brew-scale-panel, .brew-chart,
@@ -21,23 +21,21 @@ progress{--corner-radius:4px}
 ){
   --corner-radius:16px;
   --corner-bottom-radius:var(--corner-radius);
+  --corner-diagonal:.16;
   border-radius:var(--corner-radius) var(--corner-radius) var(--corner-bottom-radius) var(--corner-bottom-radius) !important;
   corner-shape:squircle;
 
-  /* WebKit's shape() fallback uses two symmetric cubics per corner.
-     At each straight edge, both control points lie on the edge. */
-  @supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
+  /* Two symmetric cubics transition into each edge with zero curvature. */
+  @supports (clip-path:shape(from 0 0,line to 100% 0,close)){
     --top-curve:min(var(--corner-radius,12px),50%);
     --bottom-curve:min(var(--corner-bottom-radius,var(--corner-radius,12px)),50%);
-    --top-mid:calc(var(--top-curve) * .16);
-    --top-inner:calc(var(--top-curve) * .32);
+    --top-mid:calc(var(--top-curve) * var(--corner-diagonal));
+    --top-inner:calc(var(--top-curve) * var(--corner-diagonal) * 2);
     --top-outer:calc(var(--top-curve) * .70);
-    --bottom-mid:calc(var(--bottom-curve) * .16);
-    --bottom-inner:calc(var(--bottom-curve) * .32);
+    --bottom-mid:calc(var(--bottom-curve) * var(--corner-diagonal));
+    --bottom-inner:calc(var(--bottom-curve) * var(--corner-diagonal) * 2);
     --bottom-outer:calc(var(--bottom-curve) * .70);
-    /* Remove the circular clip so it cannot cut inside the squircle. */
-    border-radius:0 !important;
-    clip-path:shape(
+    --dd-continuous-clip:shape(
       from var(--top-curve) 0,
       line to calc(100% - var(--top-curve)) 0,
       curve to calc(100% - var(--top-mid)) var(--top-mid) with calc(100% - var(--top-outer)) 0 / calc(100% - var(--top-inner)) 0,
@@ -53,7 +51,12 @@ progress{--corner-radius:4px}
       curve to var(--top-curve) 0 with var(--top-inner) 0 / var(--top-outer) 0,
       close
     );
-    outline-offset:-4px !important;
+
+    @supports not (corner-shape:squircle){
+      border-radius:0 !important;
+      clip-path:var(--dd-continuous-clip);
+      outline-offset:-4px !important;
+    }
   }
 }
 
@@ -61,4 +64,26 @@ progress{--corner-radius:4px}
 .app-nav::before, .app-nav::after{
   border-radius:999px;
   corner-shape:round;
+}
+
+/* Use the same contour for the main cards on Blink and WebKit. */
+@supports (clip-path:shape(from 0 0,line to 100% 0,close)){
+  :is(.bean-card,.today-brew,.library-count){
+    border-radius:0 !important;
+    clip-path:var(--dd-continuous-clip);
+  }
+}
+
+.library-tools input[type="search"],.library-tools select,.library-filters select{
+  border-radius:999px !important;
+  corner-shape:round;
+  clip-path:none;
+  border-image:none;
+}
+
+@media(prefers-contrast:more),(forced-colors:active){
+  :is(.bean-card,.today-brew,.library-count){
+    border-radius:var(--corner-radius) !important;
+    clip-path:none;
+  }
 }
