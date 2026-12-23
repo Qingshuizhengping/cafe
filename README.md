@@ -8,6 +8,8 @@
 
 ## 日常使用
 
+- 默认以空间豆仓浏览咖啡豆，可左右滑动、筛选、减豆、查看详情和开始冲煮；可切回原列表视图。深浅色主题切换采用柔和晕染，系统设置减少动效时直接切换。原有本机和账号同步数据兼容。
+
 - 豆库顶部的「今天喝哪包」从仍有余量、在参考赏味期的豆里推荐一包；优先推荐临近赏味期结束、或余量不超过 25 g 的豆。刚到赏味期的豆在头三个自然日显示站内提醒，可展开看名单。
 
 - 点击豆库卡片查看完整资料、正反面照片、逐次品鉴和库存历史。在详情页编辑资料、续购、分享或开始冲煮。
@@ -30,7 +32,7 @@
 
 ## 部署
 
-发布前运行 `npm run prepare:release`。将 `index.html`、`bridge.html`、`preview.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`install.css`、`corners.css`、`install-prompt.mjs`、`manifest.webmanifest`、`sw.js`、`precache.js`、`assets/`、`apk/`、`core/`（页面模块）和 `vendor/ocr/` 放到静态站点。站点需使用 HTTPS，并为 `.mjs` 和 `.webmanifest` 提供正确的 MIME 类型。可在数据页下载离线资源。Android 下载提供当前云版 APK。
+发布前运行 `npm run prepare:release`。将 `index.html`、`bridge.html`、`preview.css`、`spatial-archive.css`、`preview.mjs`、`workspace.mjs`、`importer.mjs`、`account.mjs`、`install.css`、`corners.css`、`install-prompt.mjs`、`manifest.webmanifest`、`sw.js`、`precache.js`、`assets/`、`apk/`、`core/`（页面模块）和 `vendor/ocr/` 放到静态站点。站点需使用 HTTPS，并为 `.mjs` 和 `.webmanifest` 提供正确的 MIME 类型。可在数据页下载离线资源。Android 下载提供当前云版 APK。
 
 ## 账号服务
 

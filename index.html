@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141518">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151714">
 <title>豆档 · 我的豆库</title>
 <link rel="icon" type="image/png" href="./assets/app-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,10 +33,10 @@
   let preference;
   try { preference = localStorage.getItem(key); } catch {}
   const valid = value => value === 'light' || value === 'dark';
-  const selected = () => valid(preference) ? preference : system.matches ? 'dark' : 'light';
+  const selected = () => valid(preference) ? preference : 'dark';
   function apply() {
     if (valid(preference)) root.dataset.theme = preference;
-    else delete root.dataset.theme;
+    else root.dataset.theme = 'dark';
     const button = document.getElementById('theme-toggle');
     if (!button) return;
     const dark = selected() === 'dark';
@@ -51,10 +51,54 @@
   apply();
   document.addEventListener('DOMContentLoaded', () => {
     apply();
+    let activeTransition = null, themeGeneration = 0;
+    const finishWash = () => {
+      activeTransition = null;
+      delete root.dataset.themeWash;
+      document.dispatchEvent(new Event('doudang:theme-wash-end'));
+    };
+    // If the user interacts with content, dismiss the snapshot before the new action.
+    document.addEventListener('pointerdown', event => {
+      if (activeTransition && !event.target.closest?.('#theme-toggle')) {
+        activeTransition.skipTransition();
+        finishWash();
+      }
+    }, true);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     document.getElementById('theme-toggle').addEventListener('click', () => {
-      preference = selected() === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(key, preference); } catch {}
-      apply();
+      const next = (root.dataset.themeWash || selected()) === 'dark' ? 'light' : 'dark';
+      const generation = ++themeGeneration;
+      const commit = () => {
+        if (generation !== themeGeneration) return;
+        preference = next;
+        try { localStorage.setItem(key, preference); } catch {}
+        apply();
+      };
+      // A second tap interrupts the snapshot rather than queueing another animation.
+      if (activeTransition) {
+        activeTransition.skipTransition();
+        finishWash();
+        commit();
+        return;
+      }
+      if (reducedMotion.matches || typeof document.startViewTransition !== 'function' ||
+          !CSS.supports('mask-image', 'radial-gradient(circle, black, transparent)')) {
+        commit();
+        return;
+      }
+      root.dataset.themeWash = next;
+      // Freeze exactly the current card presentation pose before both views are captured.
+      document.dispatchEvent(new Event('doudang:theme-wash-start'));
+      let transition;
+      try { transition = document.startViewTransition(commit); }
+      catch { finishWash(); commit(); return; }
+      activeTransition = transition;
+      transition.ready.catch(() => {});
+      transition.finished.catch(() => {}).finally(() => {
+        if (activeTransition === transition) {
+          finishWash();
+        }
+      });
     });
   });
   system.addEventListener('change', apply);
@@ -64,13 +108,14 @@
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./preview.css?v=42">
+<link rel="stylesheet" href="./preview.css?v=43">
 <link rel="stylesheet" href="./report.css?v=1">
 <link rel="stylesheet" href="./install.css?v=3">
-<link rel="stylesheet" href="./corners.css?v=2">
+<link rel="stylesheet" href="./corners.css?v=3">
+<link rel="stylesheet" href="./spatial-archive.css?v=16">
 <script type="module" src="./install-prompt.mjs"></script>
 <script defer src="./vendor/report/html2canvas.js?v=1.4.1"></script>
-<script type="module" src="./preview.mjs?v=34"></script>
+<script type="module" src="./preview.mjs?v=45"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -138,7 +183,7 @@
 <section id="library">
 <div class="library-heading">
 <h1 id="library-title" tabindex="-1">我的豆库</h1>
-<div class="library-entry-actions"><button class="primary" id="new-entry" type="button">添加咖啡豆</button></div>
+<div class="library-entry-actions"><button id="spatial-filter-toggle" type="button" aria-controls="library-tools library-filters" aria-expanded="false">筛选</button><button id="spatial-view-toggle" type="button" aria-pressed="true">列表视图</button><button class="primary" id="new-entry" type="button">添加咖啡豆</button></div>
 </div>
 <p class="library-count"><span><span>豆档</span><strong><span id="count">0</span> <small>份</small></strong></span><span><span>库存</span><strong><span id="stock-total">0</span> <small>g</small></strong></span></p>
 <p id="library-status" class="sr-only" role="status"></p>
@@ -167,6 +212,7 @@
 <label>分组<select id="group-filter"><option value="">全部分组</option></select></label>
 </div></details>
 <p id="library-results" class="sr-only" role="status"></p>
+<section id="spatial-archive" aria-label="空间豆仓" hidden></section>
 <div id="entries"></div>
 </section>
 <section id="bean-detail" hidden aria-labelledby="detail-title">

@@ -187,7 +187,9 @@ export function installLiquidGlass() {
     function paint(time=0,enabled=true,strength=1) {
         const start=performance.now();
         if(lost)return;
-        const accessible=forcedColors.matches||reducedTransparency.matches;
+        // The spatial archive has its own compositor glass. Avoid GPU readbacks and full-screen optics rerendering while cards move; other views retain original glass.
+        const spatial=document.querySelector('#library[data-view=spatial]:not([hidden])');
+        const accessible=forcedColors.matches||reducedTransparency.matches||!!spatial;
         root.dataset.liquidGlass=accessible?'fallback':'webgl';
         canvas.hidden=accessible;
         presentation.hidden=accessible;

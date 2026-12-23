@@ -1,3 +1,4 @@
+import {createSpatialArchive} from './core/spatial-archive.mjs?v=11';
 import {recordStock, flavorState, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=10';
 import {todayBrew} from './core/today-brew.mjs';
 import {createWorkspace} from './workspace.mjs?v=18';
@@ -5,7 +6,7 @@ import {createAccountStorage} from './account.mjs?v=8';
 import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
 import {attachDockMotion} from './core/dock-motion.mjs';
 import {normalizeComponents} from './core/recognition.mjs';
-import {installLiquidGlass} from './core/liquid-glass.mjs?v=7';
+import {installLiquidGlass} from './core/liquid-glass.mjs?v=8';
 
 
 const $ = id => document.getElementById(id);
@@ -118,6 +119,7 @@ let stockConflict;
 let scanController;
 let review = {};
 let workspace;
+let spatialArchive;
 let importer;
 let pendingImportId;
 
@@ -660,6 +662,7 @@ function renderLibrary(announceResults = false) {
   $('library-results').textContent = announceResults
     ? (visibleRecords.length ? '找到 ' + visibleRecords.length + ' 份豆档。' : '没有符合条件的咖啡豆。')
     : '';
+  spatialArchive?.update(visibleRecords);
   $('entries').classList.toggle('bean-grid', visibleRecords.length > 0);
   if (!visibleRecords.length) $('entries').textContent = records.length ? '没有符合条件的咖啡豆。' : '还没有保存的咖啡豆。';
   const now = new Date();
@@ -761,16 +764,7 @@ function renderLibrary(announceResults = false) {
     deduct.replaceChildren(deductLabel);
     deduct.setAttribute('aria-label', '减豆：' + record.values.name);
     deduct.disabled = !(Number(record.values.remaining) > 0);
-    deduct.onclick = () => {
-      deducting = record;
-      $('deduct-form').reset();
-      $('deduct-error').textContent = '';
-      $('deduct-stock').textContent = record.values.name + ' · 剩余 ' + record.values.remaining + '\u00a0g';
-      $('recent-dose').hidden = !(record.lastDose > 0 && record.lastDose <= Number(record.values.remaining));
-      $('recent-dose').textContent = '沿用上次 ' + record.lastDose + '\u00a0g';
-      updateDeductPreview();
-      $('deduct').showModal();
-    };
+    deduct.onclick = () => openDeduct(record);
     const controls = document.createElement('div');
     controls.className = 'bean-controls';
     controls.append(deduct);
@@ -790,6 +784,19 @@ function renderLibrary(announceResults = false) {
 
 $('deduct-cancel').onclick = () => $('deduct').close();
 const hundredths = grams => Math.round(Number(grams) * 100);
+
+function openDeduct(record) {
+  const current = records.find(item => item.id === record.id);
+  if (!current || !(Number(current.values.remaining) > 0)) return;
+  deducting = current;
+  $('deduct-form').reset();
+  $('deduct-error').textContent = '';
+  $('deduct-stock').textContent = current.values.name + ' · 剩余 ' + current.values.remaining + '\u00a0g';
+  $('recent-dose').hidden = !(current.lastDose > 0 && current.lastDose <= Number(current.values.remaining));
+  $('recent-dose').textContent = '沿用上次 ' + current.lastDose + '\u00a0g';
+  updateDeductPreview();
+  if (!$('deduct').open) $('deduct').showModal();
+}
 
 function updateDeductPreview() {
   const input = $('deduct-grams');
@@ -844,6 +851,12 @@ $('deduct-form').addEventListener('submit', async event => {
 });
 
 function focusBeanActions(id) {
+  if ($('library').dataset.view === 'spatial' && !$('spatial-archive').hidden) {
+    const current = $('spatial-archive').querySelector('.spatial-deduct');
+    if (current?.dataset.beanId === String(id) && !current.disabled) {
+      current.focus({preventScroll:true});return;
+    }
+  }
   const row = [...$('entries').querySelectorAll('.bean-row')].find(row => row.dataset.beanId === String(id));
   (row ?? $('library-title')).focus({preventScroll: true});
 }
@@ -1223,6 +1236,7 @@ workspace = createWorkspace({
   openLibrary: () => { records = readRecords(); renderLibrary(); showLibrary(true); },
   fieldLabels,
 });
+spatialArchive = createSpatialArchive(document.getElementById("spatial-archive"), {onDetail: record => workspace.openDetail(record), onBrew: record => workspace.openBrewFor(record.id), onAdd: () => openRecord(), onDeduct: openDeduct, onUndoDeduct: undoDeduction});
 importer = createImporter({
   camera: liveCamera,
   importRecords: async incoming => {
