@@ -374,35 +374,101 @@ body:has(#library[data-view=spatial]:not([hidden])) #pwa-banner:not([hidden]){po
   :root[data-theme-wash]::view-transition-new(root){animation:none;mask-image:none;-webkit-mask-image:none}
 }
 
-/* Preserve the deployed continuous corner system on the new archive controls.
-   Native squircles where supported; rounded fallback instead of square clipping. */
+/* Continuous corners on transformed cards, with a nonzero radius on engines
+   whose clip-path/3D compositor cannot preserve the newer CSS shape(). */
 #library .library-count{border-radius:17px!important;clip-path:none!important}
-#spatial-archive .spatial-card{--corner-radius:32px;border-radius:32px!important;clip-path:none!important}
-#spatial-archive .spatial-float{--corner-radius:28px;border-radius:28px!important;clip-path:none!important}
-#spatial-archive .spatial-deduct{--corner-radius:19px;border-radius:19px!important;clip-path:none!important}
+#spatial-archive .spatial-card{--corner-radius:38px}
+#spatial-archive .spatial-float{--corner-radius:28px}
+#spatial-archive .spatial-deduct{--corner-radius:19px}
 @media(max-width:680px){
-  #spatial-archive .spatial-card{--corner-radius:25px;border-radius:25px!important}
-  #spatial-archive .spatial-float{--corner-radius:21px;border-radius:21px!important}
-  #spatial-archive .spatial-deduct{--corner-radius:17px;border-radius:17px!important}
+  #spatial-archive .spatial-card{--corner-radius:32px}
+  #spatial-archive .spatial-float{--corner-radius:22px}
+  #spatial-archive .spatial-deduct{--corner-radius:19px}
 }
-@supports (clip-path:shape(from 0 0,line to 100% 0,close)) and (not (corner-shape:squircle)){
+#spatial-archive :is(.spatial-card,.spatial-float,.spatial-deduct){
+  --dd-space-rounded:calc(var(--corner-radius) * .66);
+  border-radius:var(--dd-space-rounded)!important;
+  clip-path:none!important;
+}
+@supports(corner-shape:squircle){
   #spatial-archive :is(.spatial-card,.spatial-float,.spatial-deduct){
-    border-radius:0!important;clip-path:var(--dd-continuous-clip)!important;
+    border-radius:var(--corner-radius)!important;corner-shape:squircle;
   }
 }
-
-/* One continuous silhouette: the blue optical fill must not have a second,
-   mismatched circular corner inside the silver squircle. */
+@supports not (corner-shape:squircle){
+  #spatial-archive :is(.spatial-card,.spatial-float,.spatial-deduct){
+    /* Sampled superellipse: compatible with older WebKit polygon() clipping. */
+    --dd-space-contour:polygon(
+      calc(100% - var(--corner-radius) * 1.00000) 0,
+      calc(100% - var(--corner-radius) * 0.71990) calc(var(--corner-radius) * 0.00536),
+      calc(100% - var(--corner-radius) * 0.57034) calc(var(--corner-radius) * 0.02143),
+      calc(100% - var(--corner-radius) * 0.45138) calc(var(--corner-radius) * 0.04828),
+      calc(100% - var(--corner-radius) * 0.35158) calc(var(--corner-radius) * 0.08598),
+      calc(100% - var(--corner-radius) * 0.26670) calc(var(--corner-radius) * 0.13470),
+      calc(100% - var(--corner-radius) * 0.19475) calc(var(--corner-radius) * 0.19475),
+      calc(100% - var(--corner-radius) * 0.13470) calc(var(--corner-radius) * 0.26670),
+      calc(100% - var(--corner-radius) * 0.08598) calc(var(--corner-radius) * 0.35158),
+      calc(100% - var(--corner-radius) * 0.04828) calc(var(--corner-radius) * 0.45138),
+      calc(100% - var(--corner-radius) * 0.02143) calc(var(--corner-radius) * 0.57034),
+      calc(100% - var(--corner-radius) * 0.00536) calc(var(--corner-radius) * 0.71990),
+      100% calc(var(--corner-radius) * 1.00000),
+      100% calc(100% - var(--corner-radius) * 1.00000),
+      calc(100% - var(--corner-radius) * 0.00536) calc(100% - var(--corner-radius) * 0.71990),
+      calc(100% - var(--corner-radius) * 0.02143) calc(100% - var(--corner-radius) * 0.57034),
+      calc(100% - var(--corner-radius) * 0.04828) calc(100% - var(--corner-radius) * 0.45138),
+      calc(100% - var(--corner-radius) * 0.08598) calc(100% - var(--corner-radius) * 0.35158),
+      calc(100% - var(--corner-radius) * 0.13470) calc(100% - var(--corner-radius) * 0.26670),
+      calc(100% - var(--corner-radius) * 0.19475) calc(100% - var(--corner-radius) * 0.19475),
+      calc(100% - var(--corner-radius) * 0.26670) calc(100% - var(--corner-radius) * 0.13470),
+      calc(100% - var(--corner-radius) * 0.35158) calc(100% - var(--corner-radius) * 0.08598),
+      calc(100% - var(--corner-radius) * 0.45138) calc(100% - var(--corner-radius) * 0.04828),
+      calc(100% - var(--corner-radius) * 0.57034) calc(100% - var(--corner-radius) * 0.02143),
+      calc(100% - var(--corner-radius) * 0.71990) calc(100% - var(--corner-radius) * 0.00536),
+      calc(100% - var(--corner-radius) * 1.00000) 100%,
+      calc(var(--corner-radius) * 1.00000) 100%,
+      calc(var(--corner-radius) * 0.71990) calc(100% - var(--corner-radius) * 0.00536),
+      calc(var(--corner-radius) * 0.57034) calc(100% - var(--corner-radius) * 0.02143),
+      calc(var(--corner-radius) * 0.45138) calc(100% - var(--corner-radius) * 0.04828),
+      calc(var(--corner-radius) * 0.35158) calc(100% - var(--corner-radius) * 0.08598),
+      calc(var(--corner-radius) * 0.26670) calc(100% - var(--corner-radius) * 0.13470),
+      calc(var(--corner-radius) * 0.19475) calc(100% - var(--corner-radius) * 0.19475),
+      calc(var(--corner-radius) * 0.13470) calc(100% - var(--corner-radius) * 0.26670),
+      calc(var(--corner-radius) * 0.08598) calc(100% - var(--corner-radius) * 0.35158),
+      calc(var(--corner-radius) * 0.04828) calc(100% - var(--corner-radius) * 0.45138),
+      calc(var(--corner-radius) * 0.02143) calc(100% - var(--corner-radius) * 0.57034),
+      calc(var(--corner-radius) * 0.00536) calc(100% - var(--corner-radius) * 0.71990),
+      0 calc(100% - var(--corner-radius) * 1.00000),
+      0 calc(var(--corner-radius) * 1.00000),
+      calc(var(--corner-radius) * 0.00536) calc(var(--corner-radius) * 0.71990),
+      calc(var(--corner-radius) * 0.02143) calc(var(--corner-radius) * 0.57034),
+      calc(var(--corner-radius) * 0.04828) calc(var(--corner-radius) * 0.45138),
+      calc(var(--corner-radius) * 0.08598) calc(var(--corner-radius) * 0.35158),
+      calc(var(--corner-radius) * 0.13470) calc(var(--corner-radius) * 0.26670),
+      calc(var(--corner-radius) * 0.19475) calc(var(--corner-radius) * 0.19475),
+      calc(var(--corner-radius) * 0.26670) calc(var(--corner-radius) * 0.13470),
+      calc(var(--corner-radius) * 0.35158) calc(var(--corner-radius) * 0.08598),
+      calc(var(--corner-radius) * 0.45138) calc(var(--corner-radius) * 0.04828),
+      calc(var(--corner-radius) * 0.57034) calc(var(--corner-radius) * 0.02143),
+      calc(var(--corner-radius) * 0.71990) calc(var(--corner-radius) * 0.00536),
+      calc(var(--corner-radius) * 1.00000) 0
+    );
+    -webkit-clip-path:var(--dd-space-contour)!important;
+    clip-path:var(--dd-space-contour)!important;
+  }
+}
+/* Each optical layer is rounded as well, so a WebKit compositing fallback can
+   never replace the parent silhouette with a rectangular blue or silver fill. */
 #spatial-archive .spatial-card{overflow:hidden!important;isolation:isolate}
 #spatial-archive .spatial-card-blue{
-  inset:-1px!important;
-  border-radius:0!important;
-  corner-shape:round;
-  clip-path:none!important;
+  inset:0!important;
+  border-radius:inherit!important;
+  corner-shape:inherit;
+  -webkit-clip-path:inherit!important;clip-path:inherit!important;
   box-shadow:inset 0 0 15px #8fcaff78,inset 0 0 1px 1px #a6d6ff9c;
 }
 #spatial-archive .spatial-card::before{
-  inset:0!important;border-radius:0!important;corner-shape:round;clip-path:none!important;
+  inset:0!important;border-radius:inherit!important;corner-shape:inherit;
+  -webkit-clip-path:inherit!important;clip-path:inherit!important;
 }
 #spatial-archive .spatial-card[aria-current=true]{border-color:#9ec8f7b8}
 :root[data-theme=light] #spatial-archive .spatial-card[aria-current=true]{border-color:#d0e5ff}
