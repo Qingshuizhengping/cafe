@@ -1,12 +1,12 @@
 self.COFFEE_ASSETS = {
-  "shellCache": "1246476b22690988",
+  "shellCache": "a8d02b2a9803120d",
   "shellUrls": [
     "/",
     "/assets/app-icon.png",
     "/manifest.webmanifest",
     "/assets/install-192.png",
     "/assets/install-512.png",
-    "/preview.css?v=43",
+    "/preview.css?v=44",
     "/report.css?v=1",
     "/install.css?v=3",
     "/corners.css?v=3",

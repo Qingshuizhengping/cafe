@@ -1579,3 +1579,29 @@ body{
 @media(forced-colors:active){
   .bean-card:not(:disabled),.today-brew,.library-count:not(:disabled){border-color:CanvasText}
 }
+
+/* Native date controls can expose an intrinsic WebKit width and square border-image.
+   Constrain the actual input without replacing its native calendar picker. */
+input[type="date"]{
+  -webkit-appearance:none;
+  appearance:none;
+  display:block;
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+  width:100%!important;
+  min-inline-size:0!important;
+  max-inline-size:100%!important;
+  inline-size:100%!important;
+  margin-inline:0;
+  border-image:none!important;
+  border-radius:16px!important;
+  clip-path:none!important;
+  border:1px solid var(--control-edge);
+  overflow:hidden;
+}
+input[type="date"]::-webkit-date-and-time-value{
+  min-width:0;max-width:100%;white-space:nowrap;text-align:center;overflow:hidden;
+}
+input[type="date"]::-webkit-datetime-edit{min-width:0;max-width:100%;overflow:hidden}
+input[type="date"]::-webkit-calendar-picker-indicator{flex:none;margin-inline:0;padding-inline:0}
