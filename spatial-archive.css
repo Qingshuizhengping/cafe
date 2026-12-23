@@ -473,12 +473,11 @@ body:has(#library[data-view=spatial]:not([hidden])) #pwa-banner:not([hidden]){po
 #spatial-archive .spatial-card[aria-current=true]{border-color:#9ec8f7b8}
 :root[data-theme=light] #spatial-archive .spatial-card[aria-current=true]{border-color:#d0e5ff}
 
-/* List archive: the inventory summary shares the content grid, rather than
-   floating beneath and against the title/actions. */
+/* Inventory summary shares the same full-width grid in both archive modes. */
 #library[data-view=list] .library-heading{align-items:center;margin-block-end:0}
 #library[data-view=list] .library-heading h1{margin-block:0;line-height:1.15}
-#library[data-view=list] .library-count{
-  width:100%;max-width:100%;margin-block:12px 14px;margin-inline:0;
+#library:is([data-view=list],[data-view=spatial]) .library-count{
+  width:100%;max-width:100%;align-self:stretch;gap:0;margin-block:12px 14px;margin-inline:0;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   min-height:48px;padding:11px 14px!important;
   background:color-mix(in srgb,var(--surface) 95%,var(--bg));
@@ -486,14 +485,14 @@ body:has(#library[data-view=spatial]:not([hidden])) #pwa-banner:not([hidden]){po
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile-line) 44%,transparent)!important;
   border-radius:19px!important;clip-path:none!important;
 }
-#library[data-view=list] .library-count>span{padding-inline:0 12px!important}
-#library[data-view=list] .library-count>span+span{padding-inline:12px 0!important;border-inline-start:1px solid color-mix(in srgb,var(--tile-line) 70%,transparent)}
-#library[data-view=list] .library-count strong{font-size:18px}
+#library:is([data-view=list],[data-view=spatial]) .library-count>span{padding-inline:0 12px!important}
+#library:is([data-view=list],[data-view=spatial]) .library-count>span+span{padding-inline:12px 0!important;border-inline-start:1px solid color-mix(in srgb,var(--tile-line) 70%,transparent)}
+#library:is([data-view=list],[data-view=spatial]) .library-count strong{font-size:18px}
 @media(max-width:680px){
   #library[data-view=list] .library-heading h1{font-size:clamp(22px,6vw,28px)}
-  #library[data-view=list] .library-count{min-height:46px;margin-block:12px 12px;padding:10px 12px!important}
-  #library[data-view=list] .library-count strong{font-size:17px}
+  #library:is([data-view=list],[data-view=spatial]) .library-count{min-height:46px;margin-block:12px 12px;padding:10px 12px!important}
+  #library:is([data-view=list],[data-view=spatial]) .library-count strong{font-size:17px}
 }
 @media(max-width:350px){
-  #library[data-view=list] .library-count strong{font-size:15px}
+  #library:is([data-view=list],[data-view=spatial]) .library-count strong{font-size:15px}
 }
