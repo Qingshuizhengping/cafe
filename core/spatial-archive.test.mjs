@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spatialSelection,spatialWindow,spatialFacts,spatialSpring,spatialFling,spatialPose} from './spatial-archive.mjs';
+import {spatialSelection,spatialWindow,spatialFacts,spatialSpring,spatialFling,spatialPose,readSpatialView,saveSpatialView} from './spatial-archive.mjs';
 const beans=[{id:'a'},{id:'b'},{id:'c'}];
 test('空间豆仓保持选中的真实豆档，筛选移除后安全回退',()=>{
  assert.equal(spatialSelection(beans,'b',0),1);
@@ -39,4 +39,16 @@ test('滑动惯性吸附有限、边缘不越界，连续姿态没有跳变',()=
  assert.equal(spatialFling(20,20,9,10),9);
  const center=spatialPose(0),near=spatialPose(.01);
  assert.equal(center.focus,1);assert.ok(near.focus>.98);assert.ok(Math.abs(near.angle-center.angle)<2);assert.ok(Math.abs(near.position-center.position)<=.011);
+});
+test('首次进入列表，退出前切换空间或列表均在下次读取时恢复',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ assert.equal(readSpatialView(storage),'list');
+ assert.equal(saveSpatialView('spatial',storage),'spatial');
+ assert.equal(readSpatialView(storage),'spatial');
+ assert.equal(saveSpatialView('list',storage),'list');
+ assert.equal(readSpatialView(storage),'list');
+ assert.equal(saveSpatialView('invalid',storage),'list');
+ const blocked={getItem(){throw Error('storage blocked')},setItem(){throw Error('storage blocked')}};
+ assert.equal(readSpatialView(blocked),'list');
+ assert.equal(saveSpatialView('spatial',blocked),'spatial');
 });

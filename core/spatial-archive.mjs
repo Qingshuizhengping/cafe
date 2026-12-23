@@ -67,8 +67,20 @@ function metric(label,value,unit){
 }
 function amount(value){return value!=null&&Number.isFinite(Number(value))?num.format(Number(value)):'—';}
 
+// View mode is a device-local UI preference, not part of any bean/account data.
+const SPATIAL_VIEW_KEY='doudang.archive.view-mode.v1';
+export function readSpatialView(storage){
+  try {return (storage??globalThis.localStorage).getItem(SPATIAL_VIEW_KEY)==='spatial'?'spatial':'list';}
+  catch {return 'list';}
+}
+export function saveSpatialView(mode,storage){
+  const next=mode==='spatial'?'spatial':'list';
+  try {(storage??globalThis.localStorage).setItem(SPATIAL_VIEW_KEY,next);}
+  catch {}
+  return next;
+}
 export function createSpatialArchive(root,{onDetail,onBrew,onAdd,onMode,onDeduct,onUndoDeduct}){
-  let mode='list',records=[],index=0,selectedId=null,gesture=null,ignoreClickUntil=0,wheelAt=0;
+  let mode=readSpatialView(),records=[],index=0,selectedId=null,gesture=null,ignoreClickUntil=0,wheelAt=0;
   let visual=0,velocity=0,frameId=0,lastFrame=0,hasPainted=false;
   let themePaused=false,resumeSpring=false,pausedThemeAnimations=[];
   const cards=new Map(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -100,7 +112,7 @@ export function createSpatialArchive(root,{onDetail,onBrew,onAdd,onMode,onDeduct
   const notice=element('p','spatial-notice');notice.setAttribute('role','status');
   root.append(stage,rail,detail,notice);
   function setMode(nextMode){
-    mode=nextMode;library.dataset.view=mode;root.hidden=mode!=='spatial';
+    mode=saveSpatialView(nextMode);library.dataset.view=mode;root.hidden=mode!=='spatial';
     entries.hidden=mode==='spatial';toggle.textContent=mode==='spatial'?'列表视图':'空间视图';
     toggle.setAttribute('aria-pressed',String(mode==='spatial'));
     applyFilters();onMode?.(mode);if(mode==='spatial')paint();
