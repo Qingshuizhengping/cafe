@@ -1,4 +1,4 @@
-import {createSpatialArchive} from './core/spatial-archive.mjs?v=11';
+import {createSpatialArchive} from './core/spatial-archive.mjs?v=12';
 import {recordStock, flavorState, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=10';
 import {todayBrew} from './core/today-brew.mjs';
 import {createWorkspace} from './workspace.mjs?v=18';

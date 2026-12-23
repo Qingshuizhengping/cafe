@@ -390,3 +390,19 @@ body:has(#library[data-view=spatial]:not([hidden])) #pwa-banner:not([hidden]){po
     border-radius:0!important;clip-path:var(--dd-continuous-clip)!important;
   }
 }
+
+/* One continuous silhouette: the blue optical fill must not have a second,
+   mismatched circular corner inside the silver squircle. */
+#spatial-archive .spatial-card{overflow:hidden!important;isolation:isolate}
+#spatial-archive .spatial-card-blue{
+  inset:-1px!important;
+  border-radius:0!important;
+  corner-shape:round;
+  clip-path:none!important;
+  box-shadow:inset 0 0 15px #8fcaff78,inset 0 0 1px 1px #a6d6ff9c;
+}
+#spatial-archive .spatial-card::before{
+  inset:0!important;border-radius:0!important;corner-shape:round;clip-path:none!important;
+}
+#spatial-archive .spatial-card[aria-current=true]{border-color:#9ec8f7b8}
+:root[data-theme=light] #spatial-archive .spatial-card[aria-current=true]{border-color:#d0e5ff}

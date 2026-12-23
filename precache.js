@@ -1,5 +1,5 @@
 self.COFFEE_ASSETS = {
-  "shellCache": "a8d02b2a9803120d",
+  "shellCache": "aa11909fdfe2c67e",
   "shellUrls": [
     "/",
     "/assets/app-icon.png",
@@ -10,12 +10,12 @@ self.COFFEE_ASSETS = {
     "/report.css?v=1",
     "/install.css?v=3",
     "/corners.css?v=3",
-    "/spatial-archive.css?v=16",
+    "/spatial-archive.css?v=17",
     "/install-prompt.mjs",
     "/core/offline-ocr.mjs",
     "/vendor/report/html2canvas.js?v=1.4.1",
-    "/preview.mjs?v=45",
-    "/core/spatial-archive.mjs?v=11",
+    "/preview.mjs?v=46",
+    "/core/spatial-archive.mjs?v=12",
     "/core/journal.mjs",
     "/core/recognition.mjs",
     "/core/journal.mjs?v=10",

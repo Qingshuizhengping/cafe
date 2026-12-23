@@ -68,13 +68,12 @@ function metric(label,value,unit){
 function amount(value){return value!=null&&Number.isFinite(Number(value))?num.format(Number(value)):'—';}
 
 export function createSpatialArchive(root,{onDetail,onBrew,onAdd,onMode,onDeduct,onUndoDeduct}){
-  let mode='spatial',records=[],index=0,selectedId=null,gesture=null,ignoreClickUntil=0,wheelAt=0;
+  let mode='list',records=[],index=0,selectedId=null,gesture=null,ignoreClickUntil=0,wheelAt=0;
   let visual=0,velocity=0,frameId=0,lastFrame=0,hasPainted=false;
   let themePaused=false,resumeSpring=false,pausedThemeAnimations=[];
   const cards=new Map(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let badge=null,empty=null,detailAnimation=null;
   let width=0,narrow=true,step=100,range=4,lastWindow=-999,dragFrame=0; const lookup=new Map();
-  try{if(localStorage.getItem('doudang-spatial-view')==='list')mode='list';}catch{}
   const library=root.closest('#library'), entries=document.getElementById('entries');
   const toggle=document.getElementById('spatial-view-toggle');
   const filterToggle=document.getElementById('spatial-filter-toggle');
@@ -104,7 +103,6 @@ export function createSpatialArchive(root,{onDetail,onBrew,onAdd,onMode,onDeduct
     mode=nextMode;library.dataset.view=mode;root.hidden=mode!=='spatial';
     entries.hidden=mode==='spatial';toggle.textContent=mode==='spatial'?'列表视图':'空间视图';
     toggle.setAttribute('aria-pressed',String(mode==='spatial'));
-    try{localStorage.setItem('doudang-spatial-view',mode);}catch{}
     applyFilters();onMode?.(mode);if(mode==='spatial')paint();
   }
   toggle.addEventListener('click',()=>setMode(mode==='spatial'?'list':'spatial'));
