@@ -1,5 +1,5 @@
 self.COFFEE_ASSETS = {
-  "shellCache": "b95181f655d9babf",
+  "shellCache": "c520efb1a05fd9f8",
   "shellUrls": [
     "/",
     "/assets/app-icon.png",
