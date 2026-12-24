@@ -108,14 +108,14 @@
 })();
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./preview.css?v=44">
+<link rel="stylesheet" href="./preview.css?v=45">
 <link rel="stylesheet" href="./report.css?v=1">
 <link rel="stylesheet" href="./install.css?v=3">
 <link rel="stylesheet" href="./corners.css?v=3">
 <link rel="stylesheet" href="./spatial-archive.css?v=22">
 <script type="module" src="./install-prompt.mjs"></script>
 <script defer src="./vendor/report/html2canvas.js?v=1.4.1"></script>
-<script type="module" src="./preview.mjs?v=47"></script>
+<script type="module" src="./preview.mjs?v=48"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -270,7 +270,13 @@
 <p id="brew-feedback" class="feedback" role="status"></p>
 </section>
 <section id="data-page" hidden aria-labelledby="data-title">
-<div class="page-heading"><div><h1 id="data-title" tabindex="-1">数据与备份</h1></div></div>
+<div class="page-heading"><div><h1 id="data-title" tabindex="-1">设置与数据</h1></div></div>
+<section class="info-section reminder-settings" aria-labelledby="reminder-heading">
+<h2 id="reminder-heading">消息通知</h2>
+<div class="reminder-setting-row"><div><strong id="reminder-label">赏味期推送</strong><p class="supporting">每天 09:00、18:00<br>当天打开豆档，自动跳过晚间推送</p></div>
+<button id="reminder-switch" class="reminder-switch" type="button" role="switch" aria-checked="false" aria-labelledby="reminder-label" disabled><span aria-hidden="true"></span></button>
+</div><p id="reminder-status" class="supporting" role="status">正在读取通知设置…</p><button id="reminder-device" type="button" class="secondary" hidden>开启此设备通知</button>
+</section>
 <section class="info-section"><h2>导出备份</h2><button id="backup-export" type="button" class="primary">导出全部数据</button></section>
 <section class="info-section"><h2>离线识别</h2><p id="offline-ocr-status" role="status"></p><button id="offline-ocr-prepare" type="button" class="secondary" disabled>下载离线识别资源</button></section>
 <section class="info-section"><h2>Android 客户端</h2><a class="apk-link" href="./apk/doudang-v1.1.5.apk" download="豆档-v1.1.5.apk">下载 Android 安装包</a><p class="supporting">此安装包打开豆档正式 PWA，与网页版使用同一入口。 从旧云版升级前，请先导出备份；新旧网址的本地数据不会自动迁移。</p></section>
@@ -305,7 +311,7 @@
 <div class="action-row"><button id="camera-shutter" class="primary" type="button">拍照并识别</button><button id="camera-torch" class="secondary" type="button" aria-pressed="false" hidden>闪光灯</button><button id="camera-native" type="button">使用系统相机</button></div>
 </dialog>
 <dialog id="import-dialog" aria-labelledby="import-title">
-<div class="import-job-header"><div><h2 id="import-title">导入咖啡豆</h2><p class="supporting">每批最多 5 张图片，识别后核对再入库。</p></div><button id="import-close" type="button">关闭</button></div>
+<div class="import-job-header"><div><h2 id="import-title">导入咖啡豆</h2><p class="supporting">每批最多 9 张图片，识别后核对再入库。</p></div><button id="import-close" type="button">关闭</button></div>
 <div class="action-row"><button id="batch-choose" class="primary" type="button">从相册多选</button><button id="batch-camera" class="secondary" type="button">拍照添加</button><button id="import-stop" type="button" hidden>停止本批识别</button><button id="import-reset" type="button">清空本批</button></div>
 <p class="supporting">在线时由 GLM 识别，离线时使用设备 OCR。每张图单独显示结果，失败的图片可重试。</p>
 <input id="batch-files" type="file" accept="image/*" multiple hidden>
@@ -318,7 +324,7 @@
 <button id="nav-library" type="button" aria-controls="library" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 10h16m-9 0v10"/></svg><span>豆库</span></button>
 <button id="nav-brewing" type="button" aria-controls="brewing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h12v7a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4Zm12 1.5h1.75a2.75 2.75 0 0 1 0 5.5H16.5M8 3.5v2m5-2v2"/></svg><span id="brew-nav-label">冲煮</span></button>
 <button id="nav-statistics" type="button" aria-controls="statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19.5v-8m6.5 8v-15m6.5 15v-11"/></svg><span>统计</span></button>
-<button id="nav-data-page" type="button" aria-controls="data-page"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="2.75"/><path d="M4.5 6v12c0 3.67 15 3.67 15 0V6m-15 6c0 3.67 15 3.67 15 0"/></svg><span>数据</span></button>
+<button id="nav-data-page" type="button" aria-controls="data-page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></svg><span>设置</span></button>
 </nav>
 <dialog id="tasting-dialog" aria-labelledby="tasting-title"><form id="tasting-form" class="workspace-form">
 <h2 id="tasting-title">记录品鉴</h2><p id="tasting-bean" class="supporting"></p>

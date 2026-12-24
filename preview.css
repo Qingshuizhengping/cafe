@@ -1605,3 +1605,22 @@ input[type="date"]::-webkit-date-and-time-value{
 }
 input[type="date"]::-webkit-datetime-edit{min-width:0;max-width:100%;overflow:hidden}
 input[type="date"]::-webkit-calendar-picker-indicator{flex:none;margin-inline:0;padding-inline:0}
+
+/* Settings / system notifications: adaptive palette and 44px touch target. */
+.reminder-setting-row{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.reminder-setting-row>div{min-width:0;flex:1}
+.reminder-setting-row strong{display:block;font-size:1rem}
+.reminder-setting-row .supporting{margin:.25rem 0 0;overflow-wrap:anywhere}
+#reminder-switch,#reminder-switch:hover{
+  flex:0 0 52px;width:52px;height:44px;min-height:44px;padding:0;border:0;
+  border-radius:999px !important;corner-shape:round;clip-path:none;
+  background:transparent;position:relative;box-shadow:none;
+}
+#reminder-switch::before{content:"";position:absolute;inset:6px 0;border-radius:999px;background:var(--selection);box-shadow:inset 0 1px 3px #0002;transition:background-color .18s ease}
+#reminder-switch span{display:block;position:absolute;top:9px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .18s ease}
+#reminder-switch[aria-checked="true"]::before{background:#337cf4}
+#reminder-switch[aria-checked="true"] span{transform:translateX(20px)}
+#reminder-switch:disabled{opacity:.55;cursor:not-allowed}
+#reminder-status{margin:.8rem 0 0}
+#reminder-device{margin-top:.75rem}
+@media(prefers-reduced-motion:reduce){#reminder-switch::before,#reminder-switch span{transition:none}}

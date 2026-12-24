@@ -73,3 +73,26 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.match(request, {cacheName}).then(hit => hit || fetch(request)));
   }
 });
+
+self.addEventListener('push',event=>{
+  let data;try{data=event.data?.json();}catch{return;}
+  if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
+  event.waitUntil(self.registration.showNotification(data.title.slice(0,120),{
+    body:data.body.slice(0,500),icon:scoped('/assets/app-icon.png'),tag:String(data.tag??'doudang-reminder'),
+    data:{beanId:typeof data.beanId==='string'?data.beanId:null}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const beanId=event.notification.data?.beanId??null;
+  const target=new URL(scope);target.searchParams.set('reminder','1');
+  if(beanId)target.searchParams.set('bean',beanId);
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const appPath=new URL(scope).pathname;
+    const eligible=windows.filter(c=>{const u=new URL(c.url);return u.origin===new URL(scope).origin&&(u.pathname===appPath||u.pathname===appPath+'index.html');});
+    const client=eligible.find(c=>c.focused)||eligible[0];
+    if(client){await client.focus();client.postMessage({type:'doudang:reminder',beanId});}
+    else await self.clients.openWindow(target.href);
+  })());
+});

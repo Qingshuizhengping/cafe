@@ -1,9 +1,10 @@
+import {installReminderSettings} from './core/reminder-notifications.mjs?v=1';
 import {createSpatialArchive} from './core/spatial-archive.mjs?v=13';
 import {recordStock, flavorState, unitCost, undoStock, readBackup, localDate} from './core/journal.mjs?v=10';
 import {todayBrew} from './core/today-brew.mjs';
 import {createWorkspace} from './workspace.mjs?v=18';
 import {createAccountStorage} from './account.mjs?v=8';
-import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=6';
+import {createCamera, createImporter, componentEditor, recognizeFile} from './importer.mjs?v=7';
 import {attachDockMotion} from './core/dock-motion.mjs';
 import {normalizeComponents} from './core/recognition.mjs';
 import {installLiquidGlass} from './core/liquid-glass.mjs?v=8';
@@ -1270,5 +1271,9 @@ renderLibrary();
 if (!records.length && readDraft(null)) openRecord();
 else showLibrary(true, false);
 installLiquidGlass();
+installReminderSettings(account,{
+  openBean:id=>{const bean=records.find(item=>item.id===id);if(!bean)return false;workspace.openDetail(bean);return true;},
+  openLibrary:()=>{renderLibrary();showLibrary(true);}
+});
 
 

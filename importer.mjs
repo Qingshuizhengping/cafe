@@ -284,6 +284,9 @@ export async function recognizeFile(file, signal, onProgress = () => {}) {
   }
 }
 
+const MAX_BATCH_PHOTOS = 9;
+const MAX_PARALLEL_RECOGNITIONS = 5; // Match the server limit; queue the remainder.
+
 export function createImporter({camera, importRecords, onImported, onReview}) {
   let jobs = [];
   let active = 0;
@@ -360,7 +363,7 @@ export function createImporter({camera, importRecords, onImported, onReview}) {
     candidates.replaceChildren();
     for (const bean of allCandidates()) candidates.append(candidateView(bean));
     updateSelection();
-    $('batch-choose').disabled = $('batch-camera').disabled = jobs.length >= 5;
+    $('batch-choose').disabled = $('batch-camera').disabled = jobs.length >= MAX_BATCH_PHOTOS;
     $('import-stop').hidden = !jobs.some((job) => ['waiting', 'running'].includes(job.status));
     $('import-close').textContent = active ? '停止并关闭' : '关闭';
   }
@@ -516,7 +519,7 @@ export function createImporter({camera, importRecords, onImported, onReview}) {
 
   function pump() {
     for (const job of jobs) {
-      if (active >= 5) break;
+      if (active >= MAX_PARALLEL_RECOGNITIONS) break;
       if (job.status === 'waiting') void run(job);
     }
   }
@@ -532,9 +535,9 @@ export function createImporter({camera, importRecords, onImported, onReview}) {
     render();
   }
   function addFiles(files) {
-    const available = 5 - jobs.length;
+    const available = MAX_BATCH_PHOTOS - jobs.length;
     if (files.length > available) {
-      setStatus('本次最多 5 张图片，请减少选择，或清空本批后继续。');
+      setStatus('本次最多 ' + MAX_BATCH_PHOTOS + ' 张图片，请减少选择，或清空本批后继续。');
       return;
     }
     for (const file of files) jobs.push({name: file.name, file, status: 'waiting'});
@@ -629,7 +632,7 @@ export function createImporter({camera, importRecords, onImported, onReview}) {
   });
 
   function openResults(result, file) {
-    if (jobs.length >= 5) {
+    if (jobs.length >= MAX_BATCH_PHOTOS) {
       setStatus('请先清空本批，再添加这次识别结果。');
       open();
       return;

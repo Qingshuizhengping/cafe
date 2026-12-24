@@ -7,6 +7,7 @@ import Database from 'better-sqlite3';
 import {validateRecords} from './core/journal.mjs';
 import {validateRecipes} from './core/recipes.mjs';
 import {attachScaleRelay} from './scale-bridge-server.mjs';
+import {createReminderService} from './reminder-server.mjs';
 
 const scrypt = promisify(derive);
 const cookieName = '__Host-doudang';
@@ -57,7 +58,7 @@ function checkedData(body) {
   return JSON.stringify({records, recipes: validateRecipes(body.recipes)});
 }
 
-export function createAccountServer({databasePath, origin, trustLoopbackProxy = false, maxAccounts = 100}) {
+export function createAccountServer({databasePath, origin, trustLoopbackProxy = false, maxAccounts = 100, reminders = {}}) {
   const expectedOrigin = new URL(origin).origin;
   const db = new Database(databasePath);
   db.pragma('journal_mode = WAL');
@@ -78,6 +79,7 @@ export function createAccountServer({databasePath, origin, trustLoopbackProxy = 
     );
     CREATE INDEX IF NOT EXISTS mutations_by_time ON saved_mutations(saved_at);
   `);
+  const reminder = createReminderService({db,...reminders});
   const byName = db.prepare('SELECT id, name, salt, password FROM users WHERE name = ?');
   const byId = db.prepare('SELECT id, name, salt, password FROM users WHERE id = ?');
   const lookup = db.prepare('SELECT users.id, users.name FROM sessions JOIN users ON users.id = user_id WHERE token = ? AND expires > ?');
@@ -196,8 +198,21 @@ export function createAccountServer({databasePath, origin, trustLoopbackProxy = 
       }
       if (!user || request.headers['x-cafe-account'] !== user.id) throw fail(401, '账号已切换或登录已过期，请重新打开豆档。');
       if (method === 'POST' && url === '/api/account/logout') {
+        reminder.logout(token);
         removeSession.run(token);
         return send(200, {user: null}, {'Set-Cookie': cookie('', 0)});
+      }
+      if (url === '/api/account/reminders' && method === 'GET') return send(200, reminder.status(user.id, token));
+      if (url === '/api/account/reminders/visit' && method === 'POST') {
+        reminder.visit(user.id);
+        return send(200, {ok:true});
+      }
+      if (url === '/api/account/reminders/subscribe' && method === 'POST') {
+        return send(200, reminder.subscribe(user.id,token,await readJson(request,8192)));
+      }
+      if (url === '/api/account/reminders' && method === 'PUT') {
+        const body=await readJson(request,1024);
+        return send(200,reminder.setEnabled(user.id,token,body?.enabled));
       }
       if (url === '/api/account/data' && method === 'GET') {
         const current = snapshot.get(user.id);
@@ -231,7 +246,15 @@ export function createAccountServer({databasePath, origin, trustLoopbackProxy = 
       send(error.status ?? 500, {message: error.status ? error.message : '账号服务暂时不可用，请稍后重试。'});
     }
   });
-  server.once('close', () => db.close());
+  server.runReminderTick = reminder.tick;
+  let reminderTimer;
+  if (reminder.configured && reminders.schedule !== false) {
+    const run=()=>void reminder.tick().catch(error=>console.error('Reminder scheduler failed:',error.code??error.name));
+    reminderTimer=setInterval(run,15000);
+    reminderTimer.unref();
+    run();
+  }
+  server.once('close', () => { clearInterval(reminderTimer); db.close(); });
   // 电子秤中继：iOS 上的浏览器没有 Web Bluetooth，靠 /api/scale/relay 把重量转进来。
   // 握手前用登录态认人，房间按用户隔离；同源代理要让 /api/scale/ 的 Upgrade 头透传到账号服务。
   attachScaleRelay(server, {
@@ -250,5 +273,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     databasePath: process.env.CAFE_ACCOUNT_DB,
     origin: process.env.CAFE_ACCOUNT_ORIGIN,
     trustLoopbackProxy: process.env.CAFE_ACCOUNT_TRUST_LOOPBACK_PROXY === '1',
+    reminders:{publicKey:process.env.CAFE_PUSH_PUBLIC_KEY,privateKey:process.env.CAFE_PUSH_PRIVATE_KEY,subject:process.env.CAFE_PUSH_SUBJECT},
   }).listen(Number(process.env.CAFE_ACCOUNT_PORT ?? 1635), '127.0.0.1');
 }
