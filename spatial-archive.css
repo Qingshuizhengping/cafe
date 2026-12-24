@@ -272,14 +272,19 @@ body:has(#library[data-view=spatial]:not([hidden])) #pwa-banner:not([hidden]){po
   #library .library-heading .library-entry-actions{max-width:100%;flex-wrap:wrap!important;margin-inline-start:auto;gap:5px}
 }
 
-/* Seamless top bar: the page owns the ambient background, not the header. */
+/* Frosted sticky header: WebKit can leave composited button rims sharp beneath
+   a fully transparent backdrop. The matching veil suppresses that bleed while
+   retaining the blur and the seamless, borderless page color. */
 .site-header{
+  z-index:2; /* above the z-index:1 optical rims of scrolling content */
   border-bottom:0!important;
   box-shadow:none!important;
-  background:transparent!important;
-  -webkit-backdrop-filter:blur(22px) saturate(115%);
-  backdrop-filter:blur(22px) saturate(115%);
+  background:var(--bg)!important;
+  background:color-mix(in srgb,var(--bg) 98%,transparent)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(108%);
+  backdrop-filter:blur(30px) saturate(108%);
 }
+@media (prefers-reduced-transparency:reduce){.site-header{background:var(--bg)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Light spatial palette: porcelain, ice-blue glass and crisp ink.
    Keep the same compositor-only motion while changing every material. */
