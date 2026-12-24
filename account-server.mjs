@@ -59,7 +59,8 @@ function checkedData(body) {
 }
 
 export function createAccountServer({databasePath, origin, trustLoopbackProxy = false, maxAccounts = 100, reminders = {}}) {
-  const expectedOrigin = new URL(origin).origin;
+  const expectedOrigins = String(origin ?? '').split(',').map(item => item.trim()).filter(Boolean).map(item => new URL(item).origin);
+  if (!expectedOrigins.length) throw new Error('CAFE_ACCOUNT_ORIGIN 未配置');
   const db = new Database(databasePath);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
@@ -138,7 +139,7 @@ export function createAccountServer({databasePath, origin, trustLoopbackProxy = 
     const {method, url} = request;
     const token = tokenFor(request);
     try {
-      if (method !== 'GET' && request.headers.origin !== expectedOrigin) throw fail(403, '请求来源无效，请重新打开豆档。');
+      if (method !== 'GET' && !expectedOrigins.includes(request.headers.origin)) throw fail(403, '请求来源无效，请重新打开豆档。');
       const user = lookup.get(token, Date.now());
       if (method === 'GET' && url === '/api/account/session') return send(200, {user: user ?? null});
       if (method === 'POST' && ['/api/account/register','/api/account/login','/api/account/password'].includes(url)) {

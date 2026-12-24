@@ -8,7 +8,7 @@ const origin = 'https://cafe.example.test';
 const password = 'test account password';
 
 test('accounts isolate data, sync without overwriting newer versions, and revoke sessions', async t => {
-  const server = createAccountServer({databasePath: ':memory:', origin});
+  const server = createAccountServer({databasePath: ':memory:', origin: origin + ',https://second.cafe.example.test'});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -34,6 +34,7 @@ test('accounts isolate data, sync without overwriting newer versions, and revoke
   assert.equal((await call('data')).status, 401);
   assert.equal((await call('register', {method:'POST', headers:{Origin:'https://elsewhere.test'}, body:{name:'alice',password}})).status, 403);
   const alice = await sign('register','alice');
+  assert.equal((await call('reminders/visit',{method:'POST',session:alice,headers:{Origin:'https://second.cafe.example.test'}})).status, 200);
   const secondDevice = await sign('login','alice');
   const bob = await sign('register','bob');
   const write = (session, body) => call('data', {method:'PUT',session,body});
