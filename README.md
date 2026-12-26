@@ -95,6 +95,34 @@ coffee.example.com {
 
 在服务器安装生产依赖后，用 Node.js 20.20 或更新版本运行 `vision-server.mjs`，并将站点的 `/api/vision` 转发到识别服务。使用服务端环境变量配置供应商的 HTTPS 接口、视觉模型和 API 密钥，变量名可查看 [服务端配置入口](./vision-server.mjs)。实际密钥和服务端配置应保存在部署环境中。年度报告的本地摘要可离线查看。AI 解读需要把同源 `/api/yearly-report` 转发到同一个识别服务，代理应关闭响应缓冲。信任本机代理时，识别和年度报告路由均需用真实客户端地址覆盖 `X-Real-IP`。年度报告独立限制全站每小时 24 次、每个来源每小时 4 次，同一时刻处理 2 个请求。文本模型可通过 `CAFE_REPORT_MODEL` 指定，默认沿用识别模型。
 
-## 致谢
+## 致谢 / Acknowledgements
 
-感谢 Brew Guide 的作者 chuthree 和项目贡献者分享他们的实现。豆档在豆仓管理、冲煮与品鉴记录，以及拍照识别后核对入库的流程设计中参考了这个项目。 [Brew Guide](https://github.com/chuthree/brew-guide)
+豆档的设计与开发离不开开源社区的分享。感谢以下项目的作者及所有贡献者。
+
+### 参考项目
+
+- [Brew Guide — chuthree](https://github.com/chuthree/brew-guide)（GPL-3.0）：豆仓管理、冲煮与品鉴记录，以及拍照识别后核对入库的流程设计参考。
+- [liquid-glass-web — Jason Poindexter](https://github.com/jpoindexter/liquid-glass-web)（MIT）：液态玻璃的圆角 SDF、光学折射与边缘高光技术参考；豆档在 [WebGL 实现](./core/liquid-glass.mjs) 中注明了来源。
+
+### 设计灵感
+
+- [RonDesignLab · ClauseOS](https://rondesignlab.com/cases/clause-os-compliance-management-saas)：空间豆仓的三维卡片堆叠及浏览交互灵感。
+- [Apple Human Interface Guidelines — Materials](https://developer.apple.com/design/human-interface-guidelines/materials) 与 [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)：材质层次、连续圆角与玻璃视觉设计参考。豆档为 Web 实现，不是 Apple 原生 Liquid Glass API。
+
+以上设计案例与设计指南单独列出，不作为开源代码依赖或授权声明。
+
+### 开源技术依赖
+
+| 项目 | 在豆档中的用途 | 许可证 |
+| --- | --- | --- |
+| [Tesseract.js](https://github.com/naptha/tesseract.js) / [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) / [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | 浏览器内 OCR 识别及 WebAssembly 引擎 | Apache-2.0 |
+| [Tessdata](https://github.com/naptha/tessdata) / [Tessdata Best](https://github.com/tesseract-ocr/tessdata_best) | 简体中文与英文 OCR 语言数据（`@tesseract.js-data/chi_sim`、`@tesseract.js-data/eng`） | 上游语言数据 Apache-2.0；npm 数据包元数据 MIT |
+| [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) / [SQLite](https://sqlite.org/) | 账号与豆档数据持久化 | MIT；SQLite 为公有领域 |
+| [sharp](https://github.com/lovell/sharp) / [libvips](https://github.com/libvips/libvips) | 服务端图像处理 | Apache-2.0；libvips LGPL-2.1-or-later |
+| [web-push](https://github.com/web-push-libs/web-push) | 赏味期 Web Push 通知 | MPL-2.0 |
+| [markdown-it](https://github.com/markdown-it/markdown-it) | 年度报告 Markdown 渲染 | MIT |
+| [html2canvas](https://github.com/niklasvh/html2canvas) | 年度报告图片导出 | MIT |
+
+直接依赖版本见 [package.json](./package.json)，完整 npm 依赖树与锁定版本见 [package-lock.json](./package-lock.json)。第三方组件及其版权、许可证、通知仍遵循各自的上游条款；致谢并不替代其许可证要求，也不代表上游作者参与或认可豆档。
+
+特别感谢每一位持续维护开源项目、提供技术资料及分享设计经验的贡献者。
